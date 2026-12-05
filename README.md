@@ -1,5 +1,7 @@
 # Agent Browser Bridge
 
+![Agent Browser Bridge desktop showcase](docs/screenshot-desktop.png)
+
 I use a private browser engine every day to split web work between my PC and a cloud node. Most pages need a plain HTTP read. Some have a better API. A smaller set needs Chrome or a session that lives on the PC. Agent Browser Bridge is the standalone open-source edition of that setup.
 
 The core uses Node.js built-ins. The offline demo needs no browser, accounts, or network. Install Chrome for live rendering.
