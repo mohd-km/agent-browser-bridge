@@ -90,3 +90,75 @@ test('offline queue keeps failed reads pending and rejects interaction or parame
   await assert.rejects(router.retry('../bad-path'), /Invalid ticket/);
   assert.deepEqual(await queue.list(), [ticket]);
 });
+
+test('shared pull routes only locally and emits status without browser content', async t => {
+  const queue = await fileQueue(t);
+  const publisher = createNodeRouter({ pc: ready(assert.fail), pcOrigins, queue, pullOnly: true });
+  const request = { url, pcRequirement: 'local-sign-in' };
+  const { ticket, status } = await publisher.route(request);
+  assert.equal(status, 'queued');
+  assert.equal((await publisher.retry(ticket)).reason, 'retry-on-pc');
+  await assert.rejects(publisher.pullOnce(), /PC and shared file queue/);
+  const worker = createNodeRouter({ local: 'pc', queue, pcOrigins, cloud: ready(assert.fail), pc: ready(async task => {
+    assert.equal(task.requirement, 'render');
+    return { status: 'ok', value: 'private rendered text' };
+  }) });
+  assert.deepEqual(await worker.pullOnce(), [{ ticket, status: 'ok', reason: undefined }]);
+  assert.deepEqual(await queue.list(), []);
+});
+
+test('shared pull parks gate results until an explicit retry and waits through offline checks', async t => {
+  const queue = await fileQueue(t);
+  const ticket = await queue.enqueue({ url, pcRequirement: 'local-sign-in' });
+  let calls = 0;
+  let active = false;
+  const worker = createNodeRouter({ local: 'pc', queue, pcOrigins, pc: {
+    ready: async () => active,
+    run: async () => ++calls === 1 ? { status: 'action-required', reason: 'human-gate' } : { status: 'ok' }
+  } });
+  assert.equal((await worker.pullOnce())[0].reason, 'node-offline');
+  active = true;
+  assert.equal((await worker.pullOnce())[0].reason, 'human-gate');
+  assert.deepEqual(await worker.pullOnce(), []);
+  assert.equal(calls, 1);
+  assert.equal((await worker.retry(ticket)).status, 'ok');
+  assert.deepEqual(await queue.list(), []);
+});
+
+test('shared workers cannot claim a ticket concurrently and the PC revalidates the origin', async t => {
+  const queue = await fileQueue(t);
+  await queue.enqueue({ url, pcRequirement: 'local-sign-in' });
+  let started;
+  let finish;
+  const entered = new Promise(resolve => { started = resolve; });
+  const release = new Promise(resolve => { finish = resolve; });
+  const worker = createNodeRouter({ local: 'pc', queue, pcOrigins, pc: ready(async () => {
+    started();
+    await release;
+    return { status: 'ok' };
+  }) });
+  const first = worker.pullOnce();
+  await entered;
+  try {
+    assert.deepEqual(await worker.pullOnce(), []);
+  } finally {
+    finish();
+  }
+  assert.equal((await first)[0].status, 'ok');
+  await queue.enqueue({ url, pcRequirement: 'local-sign-in' });
+  const restricted = createNodeRouter({ local: 'pc', queue, pc: ready(assert.fail) });
+  assert.equal((await restricted.pullOnce())[0].reason, 'pc-route-not-approved');
+});
+
+test('PC polling processes pending work and stops on an abort signal', async t => {
+  const queue = await fileQueue(t);
+  const ticket = await queue.enqueue({ url, pcRequirement: 'local-sign-in' });
+  const controller = new AbortController();
+  const worker = createNodeRouter({ local: 'pc', queue, pcOrigins, pc: ready(async () => ({ status: 'ok' })) });
+  const results = [];
+  await worker.poll({ signal: controller.signal, intervalMs: 1, report: result => {
+    results.push(result);
+    controller.abort();
+  } });
+  assert.deepEqual(results, [{ ticket, status: 'ok', reason: undefined }]);
+});

@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { link, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { link, mkdir, readFile, readdir, rm, rmdir, writeFile } from 'node:fs/promises';
+import { setTimeout as delay } from 'node:timers/promises';
 import { join } from 'node:path';
 import { webUrl } from './waterfall.js';
 
@@ -58,6 +59,42 @@ export class FileQueue {
     await rm(this.#path(id), { force: true });
   }
 
+  async run(id, work, { pulling = false } = {}) {
+    const path = this.#path(id);
+    const claim = path + '.claim';
+    const parked = path + '.parked';
+    try {
+      await mkdir(claim, { mode: 0o700 });
+    } catch (error) {
+      if (error.code === 'EEXIST') return { status: 'unavailable', reason: 'ticket-claimed' };
+      if (error.code === 'ENOENT') return { status: 'unavailable', reason: 'ticket-missing' };
+      throw error;
+    }
+    try {
+      if (pulling && await readFile(parked).then(() => true, error => {
+        if (error.code !== 'ENOENT') throw error;
+        return false;
+      })) return { status: 'unavailable', reason: 'ticket-parked' };
+      let task;
+      try {
+        task = await this.read(id);
+      } catch (error) {
+        if (error.code === 'ENOENT') return { status: 'unavailable', reason: 'ticket-missing' };
+        if (!pulling) throw error;
+      }
+      const result = task ? await work({ ...task, queuedRead: true }) : { status: 'action-required', reason: 'invalid-ticket' };
+      if (result.status === 'ok') {
+        await rm(parked, { force: true });
+        await this.complete(id);
+      } else if (pulling && !['node-offline', 'routing-state-busy'].includes(result.reason)) {
+        await writeFile(parked, '', { flag: 'wx', mode: 0o600 });
+      }
+      return result;
+    } finally {
+      await rmdir(claim);
+    }
+  }
+
   async list() {
     const names = await readdir(this.directory).catch(error => {
       if (error.code === 'ENOENT') return [];
@@ -67,7 +104,7 @@ export class FileQueue {
   }
 }
 
-export function createNodeRouter({ cloud, pc, queue, pcOrigins = [], local = 'cloud' } = {}) {
+export function createNodeRouter({ cloud, pc, queue, pcOrigins = [], local = 'cloud', pullOnly = false } = {}) {
   if (local !== 'cloud' && local !== 'pc') throw new Error('Invalid local browser role');
   const approved = new Set(pcOrigins.map(approvedOrigin));
   async function run(adapter, node, task) {
@@ -80,12 +117,14 @@ export function createNodeRouter({ cloud, pc, queue, pcOrigins = [], local = 'cl
     if (!pcReasons.has(reason) || !approved.has(webUrl(task.url).origin)) {
       return { status: 'action-required', reason: 'pc-route-not-approved' };
     }
-    const result = await run(pc, 'pc', { ...task, pcRequirement: reason });
+    const result = pullOnly && local === 'cloud'
+      ? { status: 'unavailable', reason: 'node-offline', node: 'pc' }
+      : await run(pc, 'pc', { ...task, pcRequirement: reason });
     if (result.reason !== 'node-offline') return result;
     const pending = queueTask({ ...task, pcRequirement: reason });
     if (!queue || !pending) return result;
     const ticket = await queue.enqueue(pending);
-    return { status: 'queued', reason: 'pc-offline', node: 'pc', ticket };
+    return { status: 'queued', reason: pullOnly && local === 'cloud' ? 'pc-pull' : 'pc-offline', node: 'pc', ticket };
   }
 
   async function route(task) {
@@ -103,10 +142,39 @@ export function createNodeRouter({ cloud, pc, queue, pcOrigins = [], local = 'cl
     return result;
   }
 
+  async function pullOnce() {
+    if (local !== 'pc' || !queue?.run) throw new Error('A PC and shared file queue are required');
+    const results = [];
+    for (const ticket of await queue.list()) {
+      const result = await queue.run(ticket, task => approved.has(webUrl(task.url).origin)
+        ? run(pc, 'pc', task)
+        : { status: 'action-required', reason: 'pc-route-not-approved' }, { pulling: true });
+      if (!['ticket-claimed', 'ticket-parked', 'ticket-missing'].includes(result.reason)) {
+        results.push({ ticket, status: result.status, reason: result.reason });
+      }
+      if (result.reason === 'node-offline') break;
+    }
+    return results;
+  }
+
   return {
     route,
+    pullOnce,
+    async poll({ intervalMs = 5_000, signal, report = () => {} } = {}) {
+      if (!Number.isSafeInteger(intervalMs) || intervalMs < 1) throw new Error('Invalid polling interval');
+      while (!signal?.aborted) {
+        for (const result of await pullOnce()) report(result);
+        try {
+          await delay(intervalMs, undefined, { signal });
+        } catch (error) {
+          if (error.name !== 'AbortError') throw error;
+        }
+      }
+    },
     async retry(id) {
       if (!queue) throw new Error('No PC queue configured');
+      if (pullOnly && local === 'cloud') return { status: 'action-required', reason: 'retry-on-pc' };
+      if (queue.run) return queue.run(id, route);
       const task = await queue.read(id);
       const result = await route(task);
       if (result.status === 'ok') await queue.complete(id);

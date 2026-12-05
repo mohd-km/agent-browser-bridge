@@ -34,8 +34,8 @@ flowchart TD
     Router --> Cloud["Cloud Chrome, headless"]
     Router --> PC["PC Chrome, dedicated profile"]
     Cloud -->|Approved local requirement| PC
-    PC -->|Offline and queueable| Queue["Local read-only queue"]
-    Queue -->|Explicit retry| PC
+    Router -->|Approved PC read| Queue["Shared read-only queue"]
+    Queue -->|PC polls or retries locally| PC
     Cloud --- Tabs["Background tabs and agent leases"]
     PC --- Tabs
     Cloud <-->|Encrypted cookie records| PC
@@ -43,7 +43,7 @@ flowchart TD
 
 A plain read stops when it has usable text or structured data. The HTTP reader detects common JavaScript shells. Use `--render` when you know you need the rendered page, or `--api` with a same-origin JSON endpoint. A generic network failure or missing page does not trigger a browser by itself.
 
-An access denial, rate limit, challenge, or cross-origin navigation returns `action-required`. Use the bridge on sites and sessions you control or have permission to access. Keep CAPTCHA handling and personal-account scraping outside this workflow.
+An access denial, rate limit, challenge, or cross-origin navigation returns `action-required`. Use the bridge on sites and sessions you control or have permission to access. A human clears interactive CAPTCHA, two-factor and payment gates.
 
 ## Use Chrome on one or two nodes
 
@@ -64,7 +64,7 @@ node src/cli.js doctor --repair
 
 The Chrome adapter opens a background target in a disposable browser context. Agent leases limit access to the owner, and cleanup closes only targets created by the bridge. Browser output is page text. For live interaction, supply a trusted browser adapter through the Node API.
 
-To add a PC, configure `BRIDGE_PC_CDP` with the loopback address of the PC browser or the local end of a secure tunnel. Set `BRIDGE_PC_ORIGINS` to the exact origins approved for that route. The Chrome DevTools Protocol (CDP) grants control of the browser. Keep it on loopback and use an authenticated tunnel between nodes.
+To add a PC, set `BRIDGE_PC_CDP` on that PC to its local DevTools endpoint, such as `http://127.0.0.1:9222`. Set `BRIDGE_PC_ORIGINS` on both nodes to the exact origins approved for that route. The Chrome DevTools Protocol (CDP) grants control of the browser. Use pull mode to keep PC DevTools private with no inbound SSH or public port.
 
 Use `--pc local-sign-in` for an app that uses a session on the PC. For your own service reachable through an approved network, use `--pc approved-local-network`. A trusted cloud adapter can also signal either requirement. With `BRIDGE_PC_PROFILE_SESSION=true`, approved local sign-in requests use the dedicated PC profile's cookies. Sign in directly in that dedicated profile if needed.
 
@@ -74,9 +74,79 @@ node src/cli.js route --pending
 node src/cli.js route --retry TICKET
 ```
 
-If the PC is offline, eligible reads get a local ticket. They can be retried after reconnecting and stay queued until a read succeeds. URLs with query strings or fragments and requests for live interaction are excluded from the queue. Use paths free of secrets.
+### Let the PC pull approved reads
+
+Set `BRIDGE_QUEUE_DIRECTORY` on both machines to their local path to the same private shared directory. Use a filesystem that supports hard links and atomic directory creation across both clients. Control who can write there. Set `BRIDGE_NODE=pc` on the worker, then run one of these commands there.
+
+```sh
+node src/cli.js pull --once
+node src/cli.js pull --chrome /path/to/chrome
+```
+
+With a shared directory configured, the cloud always enqueues eligible PC work. The PC polls every five seconds and checks its own origin allowlist before rendering. Omit `--chrome` to use an already running local browser. With `--chrome`, an approved pending ticket starts the managed browser if needed. The worker reports ticket IDs and statuses locally. It keeps page content out of the shared directory.
+
+The queue accepts read-only requests without query strings or fragments. The Chrome worker allows same-origin GET and HEAD requests for queued pages. Use paths free of credentials. A successful read removes its ticket. An offline PC leaves tickets pending. An access gate or other failed read parks the ticket for an explicit `route --retry TICKET` on the PC. If a worker crashes mid-read, first confirm it has stopped and then remove its empty `.claim` directory to release the ticket. Independent mirrored folders with eventual sync cannot coordinate concurrent claims.
+
+Without a shared queue directory, the original single-node and explicitly configured loopback tunnel modes remain available.
 
 The doctor checks CDP discovery, an optional Playwright TCP port, and lock files created by the bridge launcher. On Linux it also checks whether a tracked browser is a zombie. Repair removes stale bridge locks. Zombie processes need their parent to reap them, which the doctor reports as a recovery action. Integrators can supply a supervisor restart callback to repair and recheck CDP.
+
+## Browser safeguards
+
+### Local login codes and vault fills
+
+`createOtpInbox` accepts login-code messages from sender addresses configured for an exact site origin. Use a trusted local mail or message adapter that authenticates senders and supplies the original receipt time. The inbox takes one explicit sign-in code per message, stores the sender, code and site hint in memory, and consumes each code once. Codes expire 15 minutes after receipt. The built-in financial filter checks the whole message, sender and site before extracting a code. Messages mentioning banks, cards, wires, wallets, payments or related terms are dropped even for approved senders. Approve only ordinary login senders and keep all financial and two-factor approvals with the owner.
+
+`createVaultFill` resolves a reference such as `vault:workshop:password` through a local vault adapter at fill time. The adapter receives the expected HTTPS origin with the lookup and must check the actual page origin and password-field type in the same operation as the fill. The wrapper returns no password, redacts adapter errors, and blocks its snapshot API for a target after a fill attempt reaches the browser, even when only part of the fill succeeded. The Chrome reader also withholds text if it finds a filled password field. Use the same page handle and guard for all snapshots in the trusted integration.
+
+```sh
+node src/cli.js auth inbox https://workshop.example --adapter ./local-auth.mjs
+node src/cli.js auth vault https://workshop.example vault:workshop:password --adapter ./local-auth.mjs
+```
+
+The optional adapter is an owner-installed, trusted JavaScript module with a default export. For `inbox`, implement `trustedSenders(origin)` returning a map keyed by site origin, and `messages(origin)` yielding objects with `sender`, `body` and `receivedAt` in Unix milliseconds. The one-shot command reports acceptance and never prints a code. A long-running local integration can use `ingest()` and `take()` directly. For `vault`, implement `resolve({ item, field, origin })` and `open(origin)`. The returned page implements `inspectGate()`, `fillPassword({ origin, password })`, `hasFilledPassword()` and `release()`. Pass structured gate flags from `inspectGate()`. Any adapter you install has the privileges of the CLI process. Keep provider records, raw secrets and adapter logs local.
+
+### Relay routing and cooldowns
+
+Set `BRIDGE_RELAY_PORT` to the port of a local HTTP relay on `127.0.0.1` and `BRIDGE_RELAY_DOMAINS` to comma-separated exact hostnames where you are authorized to use that relay.
+
+```sh
+node src/cli.js pac data/relay.pac
+```
+
+Create `data/` first if it does not exist. The PAC generator routes only the listed hostnames through the relay. The CLI starts direct and switches a listed site only after an explicit location block on its first contact. The relay probe gives up after 600 ms. Relay reads use an isolated Chrome context and a loopback proxy scoped to the requested origin. Other origins and signed-in PC profiles stay out of that route.
+
+A rate limit or bot check pauses the site for three hours. An account checkpoint starts a 12-hour pause and doubles on each repeat. Node callers can pass an opaque `accountId` to separate accounts on the same host. The CLI uses the default account and saves its host-local policy in `data/routing/`. If a process crashes and leaves a routing lock, confirm that it has stopped before clearing the corresponding lock directory. A failed or offline relay never changes a bot, rate, or account gate into a route switch.
+
+### PC browser lifecycle and human handoff
+
+The managed PC launcher asks Chrome to limit renderer processes to three and disk cache to 100 MB. Chrome may exceed the renderer target for site isolation. A browser with no active tabs closes after 10 idle minutes. A browser with an unchanged set of tabs and URLs closes after 30 minutes. To restore session cookies at the next managed launch, set a local 32-byte base64 `BRIDGE_PC_SESSION_KEY` and an explicit `BRIDGE_SYNC_DOMAINS` list. On managed shutdown the launcher seals allowlisted session cookies in the dedicated profile before closing Chrome. It restores them at the next start and removes the consumed snapshot. A crash or manual close of the Chrome window cannot take a pre-exit snapshot.
+
+```sh
+node src/cli.js route https://workshop.example/schedule --render --human-handoff
+```
+
+Run the handoff command in a terminal on the PC with its headed Chrome open. When a rendered page shows a CAPTCHA, two-factor prompt or payment gate, the bridge stops, brings its tab to the front and emits a short-lived, target-bound handoff event. The owner clears the gate in Chrome and presses Enter. The bridge checks the same tab again and resumes once it returns to the original site with the gate cleared. The event expires after two minutes. It contains the site origin and a single-use token, with no passwords, codes or tab URL parameters. Integrators can receive the event through Chrome's `onHandoff` callback and pair it with their own authenticated viewer. The bridge opens no remote viewer.
+
+### Download staging
+
+Use a dedicated staging directory and a trusted browser adapter that records completed downloads. Provide a JSON array with one record per file, for example `{"filename":"agenda.pdf","url":"https://workshop.example/files/agenda.pdf","kind":"download"}`.
+
+```sh
+node src/cli.js downloads data/incoming data/archive data/completed.json
+```
+
+Add `--watch` to re-read the manifest and stage ready files every five seconds. Write the manifest by atomic replacement while the watcher is running. The stager waits until the file has been unchanged for 60 seconds and its companion partial is gone. It leaves `.crdownload`, `.part` and `.tmp` files alone. It uses only download records and skips common screenshot and log names. An archived file looks like `2025-02/workshop.example-agenda.pdf`. The month uses the file's modification time in UTC. Name clashes get `-2`, `-3` and so on without overwriting an archived file.
+
+### Text reads and verified flows
+
+```sh
+node src/cli.js route https://workshop.example/schedule --render --snapshot-mode none --text-limit 2000
+node src/cli.js flow save https://workshop.example/schedule --selector main
+node src/cli.js flow run https://workshop.example --text-limit 2000
+```
+
+Text mode returns text with an 8,000-character default budget and marks clipped reads with `truncated`. It avoids page images and DOM tree snapshots. The flow cache saves one read per exact origin after Chrome verifies that it can read nonempty text. It stores the URL, optional CSS selector and verification time under `data/flows/`. Later runs recheck the page with the saved selector. A gate or failed read does not replace a working flow.
 
 ## Exchange cookie records
 
