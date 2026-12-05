@@ -311,7 +311,7 @@ export function chromeAdapter(endpoint, { profileSession = false, onHandoff } = 
   };
 }
 
-export async function launchChrome({ executable, port, role, dataDirectory, cookieSync, signal: abort, onReady }) {
+export async function launchChrome({ executable, port, role, dataDirectory, cookieSync, proxyPacFlag, signal: abort, onReady }) {
   if (!Number.isSafeInteger(port) || port < 1024 || port > 65535) throw new RangeError('Invalid browser port');
   if (role !== 'cloud' && role !== 'pc') throw new Error('Invalid browser role');
   const endpoint = 'http://127.0.0.1:' + port;
@@ -326,7 +326,10 @@ export async function launchChrome({ executable, port, role, dataDirectory, cook
     '--remote-debugging-port=' + port, '--no-first-run', '--no-default-browser-check',
     '--disable-sync', '--disable-background-networking', 'about:blank'
   ];
-  if (role === 'cloud') args.unshift('--headless=new');
+  if (role === 'cloud') {
+    args.unshift('--headless=new');
+    if (proxyPacFlag) args.unshift(proxyPacFlag);
+  }
   else args.unshift(...pcChromeFlags);
   const env = { ...process.env };
   delete env.BRIDGE_SYNC_KEY;

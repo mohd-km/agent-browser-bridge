@@ -12,10 +12,11 @@ import { stageDownloads } from './downloads.js';
 import { detectHumanGate } from './human-gate.js';
 import { createOtpInbox } from './otp-inbox.js';
 import { createSiteFlows, textBudget } from './site-flows.js';
-import { createPac, createSplitRouting, withRoutingState } from './split-routing.js';
+import { createPac, createSplitRouting, protectedPacFlag, probeRelay, withRoutingState } from './split-routing.js';
 import { createVaultFill } from './vault-fill.js';
 import { doctor, loopbackEndpoint } from './doctor.js';
 import { createNodeRouter, FileQueue } from './node-router.js';
+import { createDomainAffinity } from './domain-affinity.js';
 import { createSessionSync } from './session-sync.js';
 import { httpReader, waterfall, webUrl } from './waterfall.js';
 
@@ -35,10 +36,12 @@ const help = `agent-browser-bridge
   sync seal RECORDS_JSON ENVELOPE
   sync merge OUTPUT_ENVELOPE ENVELOPE [ENVELOPE ...]
   sync open ENVELOPE OUTPUT_JSON
+  sync plan CURRENT_JSON ENVELOPE OUTPUT_JSON
   tabs
   doctor [--repair]
   browser --chrome PATH [--port NUMBER]`;
 
+const affinity = createDomainAffinity('data/affinity');
 const print = data => console.log(JSON.stringify(data, null, 2));
 const list = value => value ? value.split(',').map(item => item.trim()).filter(Boolean) : [];
 const read = path => readFile(path, 'utf8');
@@ -58,6 +61,7 @@ function config() {
     pc: process.env.BRIDGE_PC_CDP || (role === 'pc' ? 'http://127.0.0.1:9222' : ''),
     queueDirectory: process.env.BRIDGE_QUEUE_DIRECTORY,
     relayDomains: list(process.env.BRIDGE_RELAY_DOMAINS),
+    protectedDomains: list(process.env.BRIDGE_PROTECTED_DOMAINS),
     relayPort: process.env.BRIDGE_RELAY_PORT ? Number(process.env.BRIDGE_RELAY_PORT) : undefined,
     profileSession: process.env.BRIDGE_PC_PROFILE_SESSION === 'true',
     pcOrigins: list(process.env.BRIDGE_PC_ORIGINS),
@@ -66,10 +70,15 @@ function config() {
 }
 
 async function syncCommand(args) {
-  const sync = createSessionSync({ key: process.env.BRIDGE_SYNC_KEY, domains: list(process.env.BRIDGE_SYNC_DOMAINS), log: print });
+  const sync = createSessionSync({ key: process.env.BRIDGE_SYNC_KEY, domains: list(process.env.BRIDGE_SYNC_DOMAINS),
+    storageOrigins: list(process.env.BRIDGE_SYNC_STORAGE_ORIGINS), log: print });
   const [action, source, destination, ...more] = args;
   if (!source || !destination) throw new Error('Expected input and output paths');
-  if (action === 'merge') {
+  if (action === 'plan' && more.length === 1) {
+    const local = JSON.parse(await read(source));
+    const peers = sync.open(await read(destination));
+    await writeNew(more[0], JSON.stringify(sync.ops(local, peers), null, 2));
+  } else if (action === 'merge') {
     const envelopes = await Promise.all([destination, ...more].map(read));
     await writeNew(source, sync.seal(sync.merge(...envelopes.map(envelope => sync.open(envelope)))));
   } else if (more.length === 0 && action === 'seal') {
@@ -125,7 +134,7 @@ function routerFor(settings, { onHandoff, protectPc = false, startPc } = {}) {
   }
   const queue = new FileQueue(settings.queueDirectory || 'data/queue');
   const router = createNodeRouter({
-    local: settings.role, pcOrigins: settings.pcOrigins, queue, pullOnly: Boolean(settings.queueDirectory),
+    local: settings.role, affinity, pcOrigins: settings.pcOrigins, queue, pullOnly: Boolean(settings.queueDirectory),
     cloud: settings.cloud ? chromeAdapter(settings.cloud) : null,
     pc: pc && protectPc ? { ready: pc.ready, run: task => routedRead(settings, task, pc.run) } : pc
   });
@@ -135,7 +144,8 @@ function routerFor(settings, { onHandoff, protectPc = false, startPc } = {}) {
 function routedRead(settings, task, readTask) {
   const domains = settings.role === 'cloud' && !task.pcRequirement ? settings.relayDomains : [];
   return withRoutingState('data/routing', task.url, state =>
-    createSplitRouting({ domains, port: settings.relayPort, state }).run(task, readTask));
+    createSplitRouting({ domains, protectedDomains: settings.role === 'cloud' ? settings.protectedDomains : [],
+      port: settings.relayPort, state }).run(task, readTask));
 }
 
 async function routeCommand(args, settings) {
@@ -158,10 +168,14 @@ async function routeCommand(args, settings) {
   const target = webUrl(url).href;
   const task = { url: target, requirement: values.render || values['human-handoff'] ? 'render' : 'read',
     pcRequirement: values.pc, textLimit: textBudget(values['text-limit']) };
-  return routedRead(settings, task, request => waterfall(request, {
-    browser: router.route, connector: connectorFor(values.api, url),
-    ...(values['human-handoff'] && { http: async () => ({ status: 'needs-browser' }) })
-  }));
+  return routedRead(settings, task, async request => {
+    const learnedPc = !request.proxy && !request.pcRequirement && settings.role === 'cloud' &&
+      settings.pcOrigins.includes(webUrl(request.url).origin) && await affinity.get(request.url) === 'pc';
+    return waterfall(learnedPc ? { ...request, pcRequirement: 'approved-local-network' } : request, {
+      browser: router.route, connector: connectorFor(values.api, url),
+      ...(values['human-handoff'] && { http: async () => ({ status: 'needs-browser' }) })
+    });
+  });
 }
 
 function pcCookieSync() {
@@ -328,7 +342,7 @@ async function main([command, ...args]) {
   if (command === 'auth') return authCommand(args);
   if (command === 'flow') return flowCommand(args, settings);
   if (command === 'pac' && args.length === 1) {
-    return writeNew(args[0], createPac(settings.relayDomains, settings.relayPort));
+    return writeNew(args[0], createPac([...settings.relayDomains, ...settings.protectedDomains], settings.relayPort));
   }
   if (command === 'downloads') return downloadsCommand(args);
   if (command === 'route') {
@@ -349,6 +363,11 @@ async function main([command, ...args]) {
     const endpoints = [['cloud', settings.cloud], ['pc', settings.pc]].filter(([, endpoint]) => endpoint);
     const results = await Promise.all(endpoints.map(async ([node, cdp]) => ({ node, ...(await doctor({ cdp })) })));
     results.push(await doctor({ lockDirectory: 'data/locks', playwrightPort: settings.playwrightPort, repair: values.repair }));
+    if (settings.role === 'cloud' && settings.protectedDomains.length) {
+      protectedPacFlag(settings.protectedDomains, settings.relayPort);
+      const ok = await probeRelay(settings.relayPort);
+      results.push({ ok, checks: [{ check: 'protected-relay', status: ok ? 'ready' : 'offline-fail-closed' }] });
+    }
     print(results);
     if (results.some(result => !result.ok)) process.exitCode = 1;
     return;
@@ -358,7 +377,8 @@ async function main([command, ...args]) {
     const port = Number(values.port ?? (localEndpoint ? new URL(localEndpoint).port : 9222));
     const cookieSync = settings.role === 'pc' ? pcCookieSync() : undefined;
     const result = await launchChrome({
-      executable: values.chrome || 'google-chrome', port, role: settings.role, dataDirectory: 'data', cookieSync
+      executable: values.chrome || 'google-chrome', port, role: settings.role, dataDirectory: 'data', cookieSync,
+      proxyPacFlag: settings.role === 'cloud' ? protectedPacFlag(settings.protectedDomains, settings.relayPort) : null
     });
     print(result);
     if (result.exitCode !== 0 && result.signal !== 'SIGTERM' && result.signal !== 'SIGINT') process.exitCode = 1;
