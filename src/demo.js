@@ -10,6 +10,7 @@ import { budgetText, createSiteFlows } from './site-flows.js';
 import { createPac, createSplitRouting } from './split-routing.js';
 import { createVaultFill } from './vault-fill.js';
 import { createNodeRouter, FileQueue } from './node-router.js';
+import { createPortalGuard } from './portal-guard.js';
 import { createSessionSync } from './session-sync.js';
 import { TabManager } from './tab-manager.js';
 import { httpReader, waterfall } from './waterfall.js';
@@ -173,6 +174,32 @@ try {
   assert.equal((await flows.get(url)).selector, 'main');
   assert.deepEqual(budgetText('Morning workshop', 7), { value: 'Morning', truncated: true });
   console.log('The archive uses the origin and month. The verified flow reads the same section within a text budget.');
+
+  heading('10. Stop repeat login walls with a zero-token portal guard');
+  let clock = 1_000_000;
+  const guard = createPortalGuard({
+    blockedDomains: [{ domain: 'gated.example', reason: 'login-gated portal' }],
+    now: () => clock
+  });
+  const blocklisted = await waterfall({ url: 'https://gated.example/jobs' }, {
+    portalGuard: guard,
+    http: async () => assert.fail('blocklisted URL must not call HTTP'),
+    browser: async () => assert.fail('blocklisted URL must not launch a browser')
+  });
+  assert.equal(blocklisted.route, 'guard');
+  assert.equal(blocklisted.reason, 'portal-blocklist');
+  const http403 = httpReader({ fetcher: async () => new Response('Forbidden', { status: 403, headers: { 'content-type': 'text/html' } }) });
+  assert.equal((await waterfall({ url: 'https://strict.example/feed' }, { portalGuard: guard, http: http403 })).httpStatus, 403);
+  assert.equal((await waterfall({ url: 'https://strict.example/feed' }, { portalGuard: guard, http: http403 })).httpStatus, 403);
+  const tripped = await waterfall({ url: 'https://strict.example/feed' }, {
+    portalGuard: guard,
+    http: async () => assert.fail('tripped circuit breaker must not call HTTP')
+  });
+  assert.equal(tripped.route, 'guard');
+  assert.equal(tripped.reason, 'circuit-breaker');
+  clock += 24 * 60 * 60_000 + 1;
+  assert.equal(guard.check('https://strict.example/feed').allowed, true);
+  console.log('Known login-gated domains stop before HTTP. Two HTTP 403 blocks trip a 24-hour circuit breaker.');
 } finally {
   await rm(scratch, { recursive: true, force: true });
 }

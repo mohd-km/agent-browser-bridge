@@ -16,6 +16,7 @@ import { createPac, createSplitRouting, withRoutingState } from './split-routing
 import { createVaultFill } from './vault-fill.js';
 import { doctor, loopbackEndpoint } from './doctor.js';
 import { createNodeRouter, FileQueue } from './node-router.js';
+import { createPortalGuard, loadBlocklist, withPortalGuardState } from './portal-guard.js';
 import { createSessionSync } from './session-sync.js';
 import { httpReader, waterfall, webUrl } from './waterfall.js';
 
@@ -25,6 +26,7 @@ const help = `agent-browser-bridge
     [--snapshot-mode none] [--text-limit NUMBER] [--human-handoff]
   route --pending
   route --retry TICKET
+  guard check URL
   pull [--once] [--chrome PATH]
   pac OUTPUT_FILE
   downloads STAGING DESTINATION COMPLETED_JSON [--watch]
@@ -61,7 +63,8 @@ function config() {
     relayPort: process.env.BRIDGE_RELAY_PORT ? Number(process.env.BRIDGE_RELAY_PORT) : undefined,
     profileSession: process.env.BRIDGE_PC_PROFILE_SESSION === 'true',
     pcOrigins: list(process.env.BRIDGE_PC_ORIGINS),
-    playwrightPort: process.env.BRIDGE_PLAYWRIGHT_PORT ? Number(process.env.BRIDGE_PLAYWRIGHT_PORT) : undefined
+    playwrightPort: process.env.BRIDGE_PLAYWRIGHT_PORT ? Number(process.env.BRIDGE_PLAYWRIGHT_PORT) : undefined,
+    portalGuardFile: process.env.BRIDGE_PORTAL_GUARD_FILE || 'data/portal-guard.json'
   };
 }
 
@@ -158,10 +161,26 @@ async function routeCommand(args, settings) {
   const target = webUrl(url).href;
   const task = { url: target, requirement: values.render || values['human-handoff'] ? 'render' : 'read',
     pcRequirement: values.pc, textLimit: textBudget(values['text-limit']) };
-  return routedRead(settings, task, request => waterfall(request, {
-    browser: router.route, connector: connectorFor(values.api, url),
-    ...(values['human-handoff'] && { http: async () => ({ status: 'needs-browser' }) })
-  }));
+  const blockedDomains = await loadBlocklist(settings.portalGuardFile);
+  return withPortalGuardState('data/routing', async guardState => {
+    const portalGuard = createPortalGuard({ blockedDomains, state: guardState });
+    return routedRead(settings, task, request => waterfall(request, {
+      portalGuard,
+      browser: router.route, connector: connectorFor(values.api, url),
+      ...(values['human-handoff'] && { http: async () => ({ status: 'needs-browser' }) })
+    }));
+  });
+}
+
+async function guardCommand([action, ...args], settings) {
+  if (action !== 'check' || args.length !== 1) throw new Error('Invalid guard arguments');
+  const blockedDomains = await loadBlocklist(settings.portalGuardFile);
+  const result = await withPortalGuardState('data/routing', async guardState => {
+    const portalGuard = createPortalGuard({ blockedDomains, state: guardState });
+    return portalGuard.check(args[0]);
+  });
+  print(result);
+  if (!result.allowed) process.exitCode = 1;
 }
 
 function pcCookieSync() {
@@ -324,6 +343,7 @@ async function main([command, ...args]) {
   const settings = config();
   const localEndpoint = settings[settings.role];
   if (command === 'sync') return syncCommand(args);
+  if (command === 'guard') return guardCommand(args, settings);
   if (command === 'pull') return pullCommand(args, settings);
   if (command === 'auth') return authCommand(args);
   if (command === 'flow') return flowCommand(args, settings);
