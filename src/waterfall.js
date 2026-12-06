@@ -88,9 +88,27 @@ export function httpReader({ fetcher = fetch, timeoutMs = 8000, maxBytes = 512 *
   };
 }
 
-export async function waterfall(request, { http = httpReader(), connector, browser } = {}) {
+export async function waterfall(request, { http = httpReader(), connector, browser, portalGuard } = {}) {
   const task = { ...request, url: webUrl(request.url).href };
   const attempts = [];
+  if (portalGuard) {
+    const preflight = portalGuard.check(task.url);
+    if (!preflight.allowed) {
+      attempts.push({ route: 'guard', status: preflight.status, reason: preflight.reason });
+      return {
+        status: preflight.status,
+        reason: preflight.reason,
+        host: preflight.host,
+        ...(preflight.domain && { domain: preflight.domain }),
+        ...(preflight.detail && { detail: preflight.detail }),
+        ...(preflight.strikes !== undefined && { strikes: preflight.strikes }),
+        ...(preflight.until !== undefined && { until: preflight.until }),
+        action: preflight.action,
+        route: 'guard',
+        attempts
+      };
+    }
+  }
   const browserRequested = ['render', 'interaction'].includes(task.requirement) || Boolean(task.pcRequirement || task.proxy || task.selector);
   let needsBrowser = browserRequested;
   const nonBrowser = task.pcRequirement || task.requirement === 'interaction'
@@ -107,6 +125,7 @@ export async function waterfall(request, { http = httpReader(), connector, brows
     }
     attempts.push({ route, status: result.status, reason: result.reason });
     if (result.status === 'action-required' || (result.status === 'ok' && !browserRequested)) {
+      if (portalGuard) portalGuard.observe(task.url, result);
       return { ...result, ...budgetText(result.value, task.textLimit), route, attempts };
     }
     needsBrowser ||= result.status === 'needs-browser';
@@ -115,5 +134,6 @@ export async function waterfall(request, { http = httpReader(), connector, brows
   if (!browser) return { status: 'needs-browser', reason: 'browser-required', attempts };
   const result = await browser(task);
   attempts.push({ route: 'browser', status: result.status, reason: result.reason });
+  if (portalGuard) portalGuard.observe(task.url, result);
   return { ...result, ...budgetText(result.value, task.textLimit), route: 'browser', attempts };
 }

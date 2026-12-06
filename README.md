@@ -106,6 +106,16 @@ node src/cli.js auth vault https://workshop.example vault:workshop:password --ad
 
 The optional adapter is an owner-installed, trusted JavaScript module with a default export. For `inbox`, implement `trustedSenders(origin)` returning a map keyed by site origin, and `messages(origin)` yielding objects with `sender`, `body` and `receivedAt` in Unix milliseconds. The one-shot command reports acceptance and never prints a code. A long-running local integration can use `ingest()` and `take()` directly. For `vault`, implement `resolve({ item, field, origin })` and `open(origin)`. The returned page implements `inspectGate()`, `fillPassword({ origin, password })`, `hasFilledPassword()` and `release()`. Pass structured gate flags from `inspectGate()`. Any adapter you install has the privileges of the CLI process. Keep provider records, raw secrets and adapter logs local.
 
+### Portal guard blocklist and 2-strike circuit breaker
+
+Before opening a connection or launching Chrome, `route` runs a zero-token pre-flight check through `createPortalGuard`. It checks the target host against a local JSON blocklist (`data/portal-guard.json` by default, or `BRIDGE_PORTAL_GUARD_FILE`) and against a rolling 24-hour strike history saved under `data/routing/portal-guard-state.json`.
+
+```sh
+node src/cli.js guard check https://gated.example/jobs
+```
+
+If a host matches a blocklist entry, the bridge returns `action-required` with reason `portal-blocklist` and makes no HTTP or browser call. If an unblocked host returns HTTP 403, a login wall, an access denial, or a CAPTCHA twice within 24 hours, the two-strike circuit breaker trips automatically and pauses automated reads for that host for 24 hours (`reason: circuit-breaker`). Once the oldest strike in the window ages past 24 hours, normal routing resumes.
+
 ### Relay routing and cooldowns
 
 Set `BRIDGE_RELAY_PORT` to the port of a local HTTP relay on `127.0.0.1` and `BRIDGE_RELAY_DOMAINS` to comma-separated exact hostnames where you are authorized to use that relay.
