@@ -52,6 +52,12 @@ export function createPac(domains, port) {
 `;
 }
 
+export function protectedPacFlag(domains, port) {
+  if (!domains.length) return null;
+  const script = createPac(domains, port);
+  return '--proxy-pac-url=data:application/x-ns-proxy-autoconfig;base64,' + Buffer.from(script).toString('base64');
+}
+
 export function routeSignal(status, text = '') {
   if (status === 429) return 'rate-limit';
   if (/\b(?:too many requests|rate limit exceeded)\b/i.test(text)) return 'rate-limit';
@@ -61,9 +67,10 @@ export function routeSignal(status, text = '') {
   return null;
 }
 
-export function createSplitRouting({ domains = [], port, now = Date.now, probe = probeRelay, state = new Map() } = {}) {
+export function createSplitRouting({ domains = [], protectedDomains = [], port, now = Date.now, probe = probeRelay, state = new Map() } = {}) {
   const allowed = new Set(domains.map(hostname));
-  if (allowed.size || port !== undefined) relayPort(port);
+  const protectedHosts = new Set(protectedDomains.map(hostname));
+  if (allowed.size || protectedHosts.size || port !== undefined) relayPort(port);
 
   async function run(task, read) {
     const host = webUrl(task.url).hostname.replace(/\.$/, '');
@@ -88,8 +95,9 @@ export function createSplitRouting({ domains = [], port, now = Date.now, probe =
     const first = !site.seen;
     site.seen = true;
     state.set(host, site);
-    const relay = allowed.has(host) && 'http://127.0.0.1:' + port;
-    if (site.relay && relay) {
+    const protectedRoute = protectedHosts.has(host);
+    const relay = (protectedRoute || allowed.has(host)) && 'http://127.0.0.1:' + port;
+    if (protectedRoute || (site.relay && relay)) {
       if (!(await probe(port))) return { status: 'unavailable', reason: 'relay-offline' };
       return observe(await read({ ...task, proxy: relay }));
     }

@@ -104,7 +104,7 @@ export class FileQueue {
   }
 }
 
-export function createNodeRouter({ cloud, pc, queue, pcOrigins = [], local = 'cloud', pullOnly = false } = {}) {
+export function createNodeRouter({ cloud, pc, queue, pcOrigins = [], local = 'cloud', pullOnly = false, affinity } = {}) {
   if (local !== 'cloud' && local !== 'pc') throw new Error('Invalid local browser role');
   const approved = new Set(pcOrigins.map(approvedOrigin));
   async function run(adapter, node, task) {
@@ -120,6 +120,7 @@ export function createNodeRouter({ cloud, pc, queue, pcOrigins = [], local = 'cl
     const result = pullOnly && local === 'cloud'
       ? { status: 'unavailable', reason: 'node-offline', node: 'pc' }
       : await run(pc, 'pc', { ...task, pcRequirement: reason });
+    if (reason === 'approved-local-network' && result.status === 'ok') await affinity?.record(task.url, 'pc');
     if (result.reason !== 'node-offline') return result;
     const pending = queueTask({ ...task, pcRequirement: reason });
     if (!queue || !pending) return result;
@@ -129,7 +130,16 @@ export function createNodeRouter({ cloud, pc, queue, pcOrigins = [], local = 'cl
 
   async function route(task) {
     webUrl(task.url);
+    if (task.proxy) {
+      if (local !== 'cloud' || task.pcRequirement) return { status: 'action-required', reason: 'protected-route-conflict' };
+      return run(cloud, 'cloud', task);
+    }
     if (task.pcRequirement) return onPc(task, task.pcRequirement);
+    const origin = webUrl(task.url).origin;
+    if (local === 'cloud' && task.requirement !== 'interaction' && approved.has(origin) &&
+        await affinity?.get(task.url) === 'pc') {
+      return onPc(task, 'approved-local-network');
+    }
     let result;
     if (local === 'pc') {
       result = await run(pc, 'pc', task);
