@@ -10,9 +10,9 @@ export class TabManager {
     this.now = now;
   }
 
-  async acquire(owner) {
+  async acquire(owner, options) {
     if (typeof owner !== 'string' || !owner.trim()) throw new TypeError('Expected an agent ID');
-    const target = await this.adapter.openBackground();
+    const target = await this.adapter.openBackground(options);
     const id = randomUUID();
     this.#leases.set(id, { owner, target, expiresAt: this.now() + this.leaseMs, busy: false, closing: false });
     return id;

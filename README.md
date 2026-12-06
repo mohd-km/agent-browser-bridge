@@ -91,6 +91,22 @@ Without a shared queue directory, the original single-node and explicitly config
 
 The doctor checks CDP discovery, an optional Playwright TCP port, and lock files created by the bridge launcher. On Linux it also checks whether a tracked browser is a zombie. Repair removes stale bridge locks. Zombie processes need their parent to reap them, which the doctor reports as a recovery action. Integrators can supply a supervisor restart callback to repair and recheck CDP.
 
+## Protect cloud routes and remember the PC
+
+Put exact hostnames in `BRIDGE_PROTECTED_DOMAINS` and give the relay a loopback port with `BRIDGE_RELAY_PORT`. The bridge installs the same proxy rule when it starts managed cloud Chrome, even if the relay is offline. Protected reads use the relay on the first attempt. When it drops, those reads return `relay-offline` until it recovers. The `doctor` command reports the relay state.
+
+Set `BRIDGE_PC_ORIGINS` for services you operate or have permission to access over your private network. A successful `--pc approved-local-network` read teaches the bridge to prefer the PC for that hostname for 30 days. A trusted Node adapter can also signal `pc-required` with reason `approved-local-network` for a service that is reachable only from the PC. The bridge checks the full origin on every use. The normal human handling for access denials, rate limits and challenges still applies.
+
+## Share browser work between agents
+
+Use `createBrowserBroker` from `src/browser-broker.js` with a trusted browser adapter. Each lease owns an isolated context and a single exact origin. Renew a lease while it is in use, release it at the end, and call `cleanup()` to close idle expired leases.
+
+- `fillForm` sets text, selection and checkbox values. Use ordinary fields and keep submission in your own application flow.
+- `extractStructured` reads named text fields from the page.
+- `waitAndVerify` waits for selectors and optional matching text, then returns whether the checks passed.
+
+The adapter provides `openIsolated(origin)`, `close(page)`, and `withOrigin(page, origin, operation)`. The last method supplies `fillField`, `readText`, and `waitForChecks` methods that enforce the origin on each access. Its implementation should limit writes to the declared field type and keep password fields and submit controls out of the macro interface. The broker runs in one process. Agents that need to coordinate share the same broker instance.
+
 ## Browser safeguards
 
 ### Local login codes and vault fills
@@ -176,6 +192,12 @@ node src/cli.js sync open data/merged.sealed data/merged-records.json
 Move the sealed files between nodes using a transport you trust. Either node can merge them and send the merged snapshot back. The newer record wins, with a deterministic tie breaker and priority for deletions at the same timestamp. Keep deletion records in exchanged snapshots so an older copy cannot resurrect a cookie. The library's `live()` method returns current cookie values for your importer.
 
 The CLI exchanges records and leaves browser import and export under your control. It encrypts snapshots with AES-256-GCM and writes only event names and counts to sync logs. The `open` command creates a new plaintext file, so keep it in your local `data/` directory and protect it as you would your browser profile.
+
+## Exchange SPA state and cookie removals
+
+Add exact HTTPS origins to `BRIDGE_SYNC_STORAGE_ORIGINS` on each participating node when you want to exchange SPA localStorage. The setting is empty by default. Storage records use `{ storage: { origin, items: [{ name, value }] }, updatedAt, node }` inside the same encrypted envelope as cookie records. The latest record replaces all synchronized keys for the origin. An empty item list clears the synchronized snapshot. Keep the envelopes and any plaintext input or output under your control.
+
+Cookie removals use a timestamped tombstone with `deleted: true` and a digest from `cookieValueDigest(value)`. Run `sync plan CURRENT_JSON ENVELOPE OUTPUT_JSON` to produce the cookie `set` and `remove` operations. The plan includes a removal only when the cookie scope and value digest match the observed local record. Your browser adapter must recheck the digest immediately before removing the cookie so a refresh that happens after planning is preserved.
 
 ## Related tools
 
