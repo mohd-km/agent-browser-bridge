@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { link, mkdir, readFile, readdir, rm, rmdir, writeFile } from 'node:fs/promises';
+import { link, mkdir, readFile, readdir, rename, rm, rmdir, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { join } from 'node:path';
 import { webUrl } from './waterfall.js';
@@ -59,7 +59,7 @@ export class FileQueue {
     await rm(this.#path(id), { force: true });
   }
 
-  async run(id, work, { pulling = false } = {}) {
+  async run(id, work, { pulling = false, supervised = false } = {}) {
     const path = this.#path(id);
     const claim = path + '.claim';
     const parked = path + '.parked';
@@ -71,10 +71,11 @@ export class FileQueue {
       throw error;
     }
     try {
-      if (pulling && await readFile(parked).then(() => true, error => {
-        if (error.code !== 'ENOENT') throw error;
-        return false;
-      })) return { status: 'unavailable', reason: 'ticket-parked' };
+      const checkpoint = await this.checkpoint(id);
+      if (checkpoint && pulling) return { status: 'unavailable', reason: 'ticket-parked' };
+      if (checkpoint?.gate && !supervised) {
+        return { status: 'action-required', reason: 'human-gate', gate: checkpoint.gate, ticket: id };
+      }
       let task;
       try {
         task = await this.read(id);
@@ -86,12 +87,28 @@ export class FileQueue {
       if (result.status === 'ok') {
         await rm(parked, { force: true });
         await this.complete(id);
-      } else if (pulling && !['node-offline', 'routing-state-busy'].includes(result.reason)) {
-        await writeFile(parked, '', { flag: 'wx', mode: 0o600 });
+      } else if (['captcha', 'payment', 'two-factor'].includes(result.gate) ||
+          (pulling && !['node-offline', 'routing-state-busy'].includes(result.reason))) {
+        const saved = { reason: result.reason, ...(result.reason === 'human-gate' && { gate: result.gate }) };
+        const temporary = parked + '.' + randomUUID();
+        try {
+          await writeFile(temporary, JSON.stringify(saved), { flag: 'wx', mode: 0o600 });
+          await rename(temporary, parked);
+        } finally { await rm(temporary, { force: true }); }
       }
-      return result;
+      return result.reason === 'human-gate' ? { ...result, ticket: id } : result;
     } finally {
       await rmdir(claim);
+    }
+  }
+
+  async checkpoint(id) {
+    try {
+      const raw = await readFile(this.#path(id) + '.parked', 'utf8');
+      return raw ? JSON.parse(raw) : { reason: 'parked' };
+    } catch (error) {
+      if (error.code === 'ENOENT') return null;
+      throw error;
     }
   }
 
@@ -104,12 +121,12 @@ export class FileQueue {
   }
 }
 
-export function createNodeRouter({ cloud, pc, queue, pcOrigins = [], local = 'cloud', pullOnly = false, affinity } = {}) {
+export function createNodeRouter({ cloud, pc, supervisedPc, queue, pcOrigins = [], local = 'cloud', pullOnly = false, affinity } = {}) {
   if (local !== 'cloud' && local !== 'pc') throw new Error('Invalid local browser role');
   const approved = new Set(pcOrigins.map(approvedOrigin));
-  async function run(adapter, node, task) {
+  async function run(adapter, node, task, supervised = false) {
     if (!adapter || !(await adapter.ready())) return { status: 'unavailable', reason: 'node-offline', node };
-    const result = await adapter.run(task, { headless: node === 'cloud' });
+    const result = await adapter.run(task, { headless: node === 'cloud', supervised });
     return { ...result, node };
   }
 
@@ -130,6 +147,13 @@ export function createNodeRouter({ cloud, pc, queue, pcOrigins = [], local = 'cl
 
   async function route(task) {
     webUrl(task.url);
+    if (task.supervised) {
+      if (local !== 'pc' || task.proxy) return { status: 'action-required', reason: 'supervised-pc-required' };
+      if (task.pcRequirement && !approved.has(webUrl(task.url).origin)) {
+        return { status: 'action-required', reason: 'pc-route-not-approved' };
+      }
+      return run(supervisedPc, 'pc', task, true);
+    }
     if (task.proxy) {
       if (local !== 'cloud' || task.pcRequirement) return { status: 'action-required', reason: 'protected-route-conflict' };
       return run(cloud, 'cloud', task);
@@ -181,10 +205,10 @@ export function createNodeRouter({ cloud, pc, queue, pcOrigins = [], local = 'cl
         }
       }
     },
-    async retry(id) {
+    async retry(id, { supervised = false } = {}) {
       if (!queue) throw new Error('No PC queue configured');
       if (pullOnly && local === 'cloud') return { status: 'action-required', reason: 'retry-on-pc' };
-      if (queue.run) return queue.run(id, route);
+      if (queue.run) return queue.run(id, task => route({ ...task, supervised }), { supervised });
       const task = await queue.read(id);
       const result = await route(task);
       if (result.status === 'ok') await queue.complete(id);

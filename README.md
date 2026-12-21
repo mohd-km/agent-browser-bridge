@@ -211,3 +211,15 @@ Cookie removals use a timestamped tombstone with `deleted: true` and a digest fr
 | [Research Desk](https://github.com/mohd-km/research-desk) | Organizes research and exports reports. |
 
 MIT licensed.
+
+## Supervised Chrome and checkpoints
+
+Normal PC and cloud routing use their configured background CDP endpoints. To use a separate visible Chrome window, on the PC set `SUPERVISED_CDP=http://127.0.0.1:9223` to the loopback endpoint of a separate Chrome instance and run `agent-browser-bridge route --supervised --render https://example.org/` in a terminal. The bridge pauses on a human gate, activates the target and checks the page again after you confirm in the terminal. The browser never clears CAPTCHA, MFA or payment on the operator's behalf.
+
+If an approved, read-only PC task queues while the PC is offline, its ticket may be processed by `agent-browser-bridge pull --once` on the PC. A CAPTCHA, MFA or payment checkpoint changes the ticket to `action-required` and stops background polling for that ticket. On the PC use `agent-browser-bridge route --retry <ticket> --supervised` to reopen the saved URL and resume the read under supervision. The checkpoint stores the URL and gate, with no tab contents or credentials.
+
+## Connecting with sibling tools
+
+- [MCP Connector Hub](https://github.com/mohd-km/mcp-connector-hub) can start the optional stdio adapter as a spoke. Use `"transport": "stdio", "command": "node", "args": ["src/cli.js", "mcp"], "cwd": "../agent-browser-bridge", "env": { "BROWSER_MCP_ORIGINS": "https://example.org" }, "tools": ["browser_read"]` for a connector named `browser` when the two repos are side by side. Call `hub_call({connector: "browser", tool: "browser_read", arguments: {url: "https://example.org/", render: true}})`. The MCP adapter permits reads for exact configured origins.
+- [Agent Engine](https://github.com/mohd-km/agent-engine) can run `agent-browser-bridge route <url> --render` from an authorized tool wrapper. Parse the JSON result. Preserve the `queued` ticket for PC work, and a typed `action-required` gate for an operator checkpoint.
+- Use [Memory Hub](https://github.com/mohd-km/memory-hub) to track a browser read with `hub-track start "Read project status"`, then `hub-track progress "$id" "PC read queued"` while it waits. Call `hub-track done "$id"` after a successful result. Keep the owner-only resume action separate from the task summary.

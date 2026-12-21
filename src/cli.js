@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { serveMcp } from './mcp-adapter.js';
 import { loadEnvFile } from 'node:process';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
@@ -26,7 +27,8 @@ const help = `agent-browser-bridge
   route URL [--render] [--api URL] [--pc local-sign-in|approved-local-network]
     [--snapshot-mode none] [--text-limit NUMBER] [--human-handoff]
   route --pending
-  route --retry TICKET
+  route --retry TICKET [--supervised]
+  mcp
   guard check URL
   pull [--once] [--chrome PATH]
   pac OUTPUT_FILE
@@ -130,15 +132,22 @@ function routerFor(settings, { onHandoff, protectPc = false, startPc } = {}) {
     throw new Error('PC DevTools must bind to 127.0.0.1');
   }
   const pc = localPc && settings.pc
-    ? chromeAdapter(settings.pc, { profileSession: settings.profileSession, onHandoff }) : null;
+    ? chromeAdapter(settings.pc, { profileSession: settings.profileSession }) : null;
   if (pc && startPc) {
     const ready = pc.ready;
     pc.ready = async () => await ready() || await startPc();
   }
   const queue = new FileQueue(settings.queueDirectory || 'data/queue');
+  const supervisedEndpoint = onHandoff && process.env.SUPERVISED_CDP
+    ? loopbackEndpoint(process.env.SUPERVISED_CDP) : null;
+  if (supervisedEndpoint && settings.pc && supervisedEndpoint === loopbackEndpoint(settings.pc)) {
+    throw new Error('The supervised endpoint must be separate from the background PC endpoint');
+  }
   const router = createNodeRouter({
     local: settings.role, affinity, pcOrigins: settings.pcOrigins, queue, pullOnly: Boolean(settings.queueDirectory),
     cloud: settings.cloud ? chromeAdapter(settings.cloud) : null,
+    supervisedPc: supervisedEndpoint
+      ? chromeAdapter(supervisedEndpoint, { onHandoff, profileSession: true }) : null,
     pc: pc && protectPc ? { ready: pc.ready, run: task => routedRead(settings, task, pc.run) } : pc
   });
   return { router, queue };
@@ -155,21 +164,24 @@ async function routeCommand(args, settings) {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: {
     render: { type: 'boolean' }, api: { type: 'string' }, pc: { type: 'string' },
     pending: { type: 'boolean' }, retry: { type: 'string' },
-    'snapshot-mode': { type: 'string' }, 'text-limit': { type: 'string' }, 'human-handoff': { type: 'boolean' }
+    'snapshot-mode': { type: 'string' }, 'text-limit': { type: 'string' }, 'human-handoff': { type: 'boolean' }, supervised: { type: 'boolean' }
   } });
   const [url] = positionals;
-  if (positionals.length > 1 || ((values.pending || values.retry) && (url || Object.keys(values).length !== 1)) ||
+  const supervised = values.supervised || values['human-handoff'];
+  if (positionals.length > 1 || (values.pending && (url || Object.keys(values).length !== 1)) ||
+      (values.retry && (url || Object.keys(values).some(key => !['retry', 'supervised', 'human-handoff'].includes(key)))) ||
       (values['snapshot-mode'] !== undefined && values['snapshot-mode'] !== 'none')) throw new Error('Invalid route arguments');
-  if (values['human-handoff'] && (settings.role !== 'pc' || !process.stdin.isTTY || !process.stderr.isTTY)) {
+  if (supervised && values.api) throw new Error('Select either supervised Chrome or an API');
+  if (supervised && (settings.role !== 'pc' || !process.env.SUPERVISED_CDP || !process.stdin.isTTY || !process.stderr.isTTY)) {
     throw new Error('Human handoff needs a PC terminal');
   }
   const { router, queue } = routerFor(settings, {
-    onHandoff: values['human-handoff'] && localHandoff, protectPc: Boolean(values.retry)
+    onHandoff: supervised && localHandoff, protectPc: Boolean(values.retry)
   });
   if (values.pending) return { status: 'ok', tickets: await queue.list() };
-  if (values.retry) return router.retry(values.retry);
+  if (values.retry) return router.retry(values.retry, { supervised });
   const target = webUrl(url).href;
-  const task = { url: target, requirement: values.render || values['human-handoff'] ? 'render' : 'read',
+  const task = { url: target, requirement: values.render || supervised ? 'render' : 'read', supervised,
     pcRequirement: values.pc, textLimit: textBudget(values['text-limit']) };
   const blockedDomains = await loadBlocklist(settings.portalGuardFile);
   return withPortalGuardState('data/routing', async guardState => {
@@ -180,7 +192,7 @@ async function routeCommand(args, settings) {
       return waterfall(learnedPc ? { ...request, pcRequirement: 'approved-local-network' } : request, {
         portalGuard,
         browser: router.route, connector: connectorFor(values.api, url),
-        ...(values['human-handoff'] && { http: async () => ({ status: 'needs-browser' }) })
+        ...(supervised && { http: async () => ({ status: 'needs-browser' }) })
       });
     });
   });
@@ -365,6 +377,12 @@ async function main([command, ...args]) {
     return writeNew(args[0], createPac([...settings.relayDomains, ...settings.protectedDomains], settings.relayPort));
   }
   if (command === 'downloads') return downloadsCommand(args);
+  if (command === 'mcp' && !args.length) {
+    return serveMcp({
+      origins: (process.env.BROWSER_MCP_ORIGINS ?? '').split(',').map(origin => origin.trim()).filter(Boolean),
+      route: ({ url, render }) => routeCommand([...(render ? ['--render'] : []), '--', url], settings)
+    });
+  }
   if (command === 'route') {
     const result = await routeCommand(args, settings);
     print(result);
