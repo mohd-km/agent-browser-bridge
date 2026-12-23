@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="/favicon.png?v=2" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
+    <title>Agent Browser Bridge | Mohammed KM</title>
+    <meta
+      name="description"
+      content="Need to check a page without interrupting your work? Pick a sample task below to see when a quick read is enough and when a separate browser tab opens."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://browser.mohammed-km.in/" />
+    <meta property="og:title" content="Agent Browser Bridge | Mohammed KM" />
+    <meta property="og:description" content="Need to check a page without interrupting your work? Pick a sample task below to see when a quick read is enough and when a separate browser tab opens." />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Agent Browser Bridge | Mohammed KM" />
+    <meta name="twitter:description" content="Need to check a page without interrupting your work? Pick a sample task below to see when a quick read is enough and when a separate browser tab opens." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Caudex:wght@400;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/mkm-topbar.css?v=20261205" />
+    <link rel="stylesheet" href="/mkm-typography.css" />
+    <link rel="stylesheet" href="/styles.css?v=20261205b" />
+  </head>
+  <body>
+    <header class="mkm-topbar">
+      <div class="mkm-topbar-inner">
+        <div class="mkm-brand">
+          <span class="mkm-brand-mark" aria-hidden="true">
+            <img src="/icon.svg" alt="" width="24" height="24" />
+          </span>
+          <span class="mkm-brand-name">Agent Browser Bridge</span>
+        </div>
+        <a class="mkm-topbar-projects" href="https://www.mohammed-km.in/projects" aria-label="View all projects"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="4.5" height="4.5" rx="1"/><rect x="9.5" y="2" width="4.5" height="4.5" rx="1"/><rect x="2" y="9.5" width="4.5" height="4.5" rx="1"/><rect x="9.5" y="9.5" width="4.5" height="4.5" rx="1"/></svg><span>Projects</span></a>
+      </div>
+      <nav class="mkm-secnav" aria-label="Page sections">
+        <div class="mkm-secnav-inner">
+          <div class="mkm-secnav-track">
+            <span class="mkm-secnav-slider" aria-hidden="true"></span>
+            <a class="mkm-secnav-link is-active" href="#overview" aria-current="location">Overview</a>
+            <a class="mkm-secnav-link" href="#prototype">Interactive Prototype</a>
+            <a class="mkm-secnav-link" href="#how-it-works">How It Works</a>
+            <a class="mkm-secnav-link" href="#surfaces">Connected Tools</a>
+            <a class="mkm-secnav-link" href="#open-source">Open-Source Repository</a>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main id="top">
+      <section id="overview" class="hero">
+        <div class="container">
+          <div class="eyebrow">Open-source demo</div>
+          <h1 class="hero-title">Agent Browser Bridge</h1>
+          <p class="hero-thesis">Need to check a page without interrupting your work? Pick a sample task below to see when a quick read is enough and when a separate browser tab opens.</p>
+          <div class="hero-actions">
+            <a href="#prototype" class="btn btn-primary">Try a sample task</a>
+          </div>
+        </div>
+      </section>
+
+      <section id="prototype" class="section section-bordered">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <div class="section-kicker">INTERACTIVE PROTOTYPE</div>
+              <h2 class="section-title">Trace browser routing, session sync, and tab isolation</h2>
+            </div>
+            <p class="section-desc">
+              Pick a scenario below, simulate a signed-out cloud browser or sleeping PC, and run multi-directional encrypted session sync across nodes.
+            </p>
+          </div>
+
+          <div class="device-frame" aria-label="Agent Browser Bridge interactive console">
+            <div class="device-chrome">
+              <div class="window-dots" aria-hidden="true">
+                <span class="dot dot-red"></span>
+                <span class="dot dot-amber"></span>
+                <span class="dot dot-green"></span>
+              </div>
+              <div class="mobile-notch" aria-hidden="true"></div>
+              <div class="window-address">
+                <span class="address-lock" aria-hidden="true"></span>
+                <span>browser.local / bridge-console</span>
+              </div>
+              <div class="window-status-pill">
+                <span class="status-dot"></span>
+                <span id="bridge-status-text">PC &harr; Cloud synced · AES-256-GCM</span>
+              </div>
+            </div>
+
+            <div class="device-screen">
+              <!-- Live 4-Stage Pipeline SVG -->
+              <div class="flow-card">
+                <div class="flow-card-head">
+                  <span class="panel-label">MULTI-NODE BROWSER EXECUTION FLOW</span>
+                  <span class="flow-route-badge" id="flow-route-badge">Select a scenario to trace execution</span>
+                </div>
+                <div class="flow-svg-wrap">
+                  <svg class="arch-flow-svg" viewBox="0 0 860 156" role="img" aria-label="Multi-node browser waterfall, session sync, node routing, and tab isolation flow">
+                    <defs>
+                      <marker id="b-arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#0369a1" />
+                      </marker>
+                      <marker id="b-arrow-warn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+                      </marker>
+                    </defs>
+                    <line id="b-edge-1" x1="176" y1="78" x2="226" y2="78" stroke="#0369a1" stroke-width="2.5" marker-end="url(#b-arrow-active)" />
+                    <line id="b-edge-2" x1="406" y1="78" x2="456" y2="78" stroke="#0369a1" stroke-width="2.5" marker-end="url(#b-arrow-active)" />
+                    <line id="b-edge-3" x1="636" y1="78" x2="686" y2="78" stroke="#0369a1" stroke-width="2.5" marker-end="url(#b-arrow-active)" />
+
+                    <g id="b-stage-1">
+                      <rect x="14" y="34" width="160" height="88" rx="12" fill="#f0f9ff" stroke="#0369a1" stroke-width="1.6" />
+                      <text x="28" y="57" font-size="10.5" font-weight="600" fill="#0369a1" letter-spacing="0.06em">1. WATERFALL GATE</text>
+                      <text id="b-s1-title" x="28" y="80" font-size="13.5" font-weight="600" fill="#0f172a">Browser Needed</text>
+                      <text id="b-s1-sub" x="28" y="102" font-size="11.5" fill="#475569">JS / live auth</text>
+                    </g>
+                    <g id="b-stage-2">
+                      <rect x="230" y="34" width="174" height="88" rx="12" fill="#f0f9ff" stroke="#0369a1" stroke-width="1.6" />
+                      <text x="244" y="57" font-size="10.5" font-weight="600" fill="#0369a1" letter-spacing="0.06em">2. SESSION SYNC</text>
+                      <text id="b-s2-title" x="244" y="80" font-size="13.5" font-weight="600" fill="#0f172a">AES-256-GCM</text>
+                      <text id="b-s2-sub" x="244" y="102" font-size="11.5" fill="#475569">PC &harr; Cloud vault</text>
+                    </g>
+                    <g id="b-stage-3">
+                      <rect x="460" y="34" width="174" height="88" rx="12" fill="#f0f9ff" stroke="#0369a1" stroke-width="1.6" />
+                      <text x="474" y="57" font-size="10.5" font-weight="600" fill="#0369a1" letter-spacing="0.06em">3. NODE &amp; IP ROUTER</text>
+                      <text id="b-s3-title" x="474" y="80" font-size="13.5" font-weight="600" fill="#0f172a">Cloud Headless</text>
+                      <text id="b-s3-sub" x="474" y="102" font-size="11.5" fill="#475569">Background Chrome</text>
+                    </g>
+                    <g id="b-stage-4">
+                      <rect x="690" y="34" width="156" height="88" rx="12" fill="#f0f9ff" stroke="#0369a1" stroke-width="1.6" />
+                      <text x="704" y="57" font-size="10.5" font-weight="600" fill="#0369a1" letter-spacing="0.06em">4. TAB ISOLATION</text>
+                      <text id="b-s4-title" x="704" y="80" font-size="13.5" font-weight="600" fill="#0f172a">1 Isolated Tab</text>
+                      <text id="b-s4-sub" x="704" y="102" font-size="11.5" fill="#475569">User window untouched</text>
+                    </g>
+                  </svg>
+                </div>
+              </div>
+
+              <!-- Scenario Controls + Environment Toggles -->
+              <div class="console-section">
+                <div class="console-section-head">
+                  <span class="panel-label">1. CHOOSE A BROWSER TASK SCENARIO</span>
+                  <button type="button" class="btn-dispatch" id="sync-now-btn">Sync Sessions (PC &harr; Cloud)</button>
+                </div>
+                <div class="sample-chips" id="browser-scenarios" role="group" aria-label="Browser engine scenarios"></div>
+
+                <div class="context-toggles-row">
+                  <label class="ctx-toggle-pill" for="cloud-signedout-toggle">
+                    <input type="checkbox" id="cloud-signedout-toggle" />
+                    <span>Cloud Session Expired / Signed Out</span>
+                  </label>
+                  <label class="ctx-toggle-pill" for="pc-asleep-toggle">
+                    <input type="checkbox" id="pc-asleep-toggle" />
+                    <span>Local PC Asleep / Offline</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Multi-Directional Session Sync Board -->
+              <div class="console-section">
+                <div class="console-section-head">
+                  <span class="panel-label">2. MULTI-DIRECTIONAL ENCRYPTED SESSION SYNC (ALLOWLISTED DOMAINS)</span>
+                  <span class="result-badge is-ok" id="sync-status-badge">3/3 Domains Synced</span>
+                </div>
+                <div class="sync-grid" id="sync-grid"></div>
+              </div>
+
+              <!-- Decision Log + Isolated Background Tabs -->
+              <div class="results-grid">
+                <div class="result-panel">
+                  <div class="result-panel-head">
+                    <span class="panel-label">EXECUTION &amp; DOCTOR LOG</span>
+                    <span class="result-badge is-ok" id="exec-badge">Ready</span>
+                  </div>
+                  <ol class="decision-log" id="exec-log"></ol>
+                </div>
+
+                <div class="result-panel">
+                  <div class="result-panel-head">
+                    <span class="panel-label">BACKGROUND TAB POOL (ISOLATED)</span>
+                    <span class="result-badge" id="tab-count-badge">0 tabs</span>
+                  </div>
+                  <div class="workers-list" id="tab-pool"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="how-it-works" class="section section-bordered">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <div class="section-kicker">HOW IT WORKS</div>
+              <h2 class="section-title">Seamless background browsers across every node</h2>
+            </div>
+            <p class="section-desc">
+              A browser opens only when lighter tools cannot finish the job, and every session stays synced and isolated across machines.
+            </p>
+          </div>
+
+          <div class="steps-grid steps-grid-4">
+            <article class="step-card step-sky">
+              <div class="step-badge">01 &middot; CHEAPEST-ROUTE WATERFALL</div>
+              <h3>Browser comes last, not first</h3>
+              <p>Direct HTTP text extraction runs first (under 100 ms), structured APIs/connectors second, and a real Playwright browser tab opens only when JS rendering or live clicks are required.</p>
+            </article>
+            <article class="step-card step-teal">
+              <div class="step-badge">02 &middot; MULTI-DIRECTIONAL SESSION SYNC</div>
+              <h3>Encrypted PC &harr; Cloud continuity</h3>
+              <p>Allowlisted domain sessions sync both ways using a local AES-256-GCM key and timestamp conflict resolution, so cloud workers inherit fresh sign-ins without raw passwords in prompts.</p>
+            </article>
+            <article class="step-card step-indigo">
+              <div class="step-badge">03 &middot; TAB ISOLATION &amp; BROWSER DOCTOR</div>
+              <h3>Zero interference, automatic recovery</h3>
+              <p>Each background agent gets its own leased tab and closes it on exit without touching your active window. Browser Doctor checks browser debugging health, clears stale locks, and restarts crashed instances.</p>
+            </article>
+            <article class="step-card step-amber">
+              <div class="step-badge">04 &middot; CLOUD &harr; PC IP FALLBACK</div>
+              <h3>Respect residential IP &amp; local auth</h3>
+              <p>Headless Cloud Chrome handles routine background work. When a portal challenges cloud IPs or requires local sign-in, the job hands off to Local PC Chrome (or queues safely while asleep).</p>
+            </article>
+          </div>
+
+          <div class="story-card">
+            <p><span class="story-beat">The problem</span>Agent browser tasks break constantly when cloud sessions expire, two background runs fight over one tab, login OTPs interrupt you, or a portal blocks datacenter IP addresses.</p>
+            <p><span class="story-beat">How it works</span>The bridge runs a zero-token portal guard and 2-strike 24-hour circuit breaker ahead of a cheapest-route waterfall, remembers 30-day PC host affinity for approved sites, syncs encrypted cookies and opt-in SPA storage between PC and cloud, leases isolated background tabs with one-call macros, filters login OTPs away from payment codes, and hands human-only checks cleanly to your phone or PC.</p>
+            <p class="story-try"><span class="story-beat">Try this first</span>Click <strong>Offline PC: Queue vs Human Checkpoint</strong> to see routine PC-pinned jobs queue safely while CAPTCHA/payment stops escalate to you immediately, or click <strong>browser connector (playwright-mcp)</strong> to trace how coding harnesses call the bridge.</p>
+          </div>
+
+          <div class="safeguards-block">
+            <div class="section-kicker" style="margin-bottom:8px;">UNDER THE HOOD &middot; 12 PRODUCTION BROWSER SAFEGUARDS</div>
+            <div class="safeguards-grid">
+              <article class="safeguard-card">
+                <h4>1. Filtered Login-Code Inbox</h4>
+                <p>Reads routine login OTPs from a 15-minute host-local inbox (sender + code only) while a hard regex firewall drops every bank, card, wire, and payment OTP so money approvals stay strictly with you.</p>
+              </article>
+              <article class="safeguard-card">
+                <h4>2. Zero-Prompt Vault Injection</h4>
+                <p>Resolves opaque vault references (<code>vault:&lt;item&gt;:password</code>) directly into the input field so raw passwords never enter chat history or logs, with a no-snapshot guard on password screens.</p>
+              </article>
+              <article class="safeguard-card">
+                <h4>3. Selective Split-Routing (.pac) &amp; Cooldowns</h4>
+                <p>Probes the regional relay in 600 ms and loads a split-routing PAC only for geo-restricted sites. Enforces 3-hour per-site cooldowns and 12-hour account pauses rather than hammering rate limits.</p>
+              </article>
+              <article class="safeguard-card">
+                <h4>4. On-Demand PC RAM &amp; Idle Caps</h4>
+                <p>PC background Chrome stays closed until needed, caps at 3 renderer processes and 100 MB cache, auto-closes after 10 idle minutes or 30 minutes of unchanged tabs, and snapshots session cookies before exit.</p>
+              </article>
+              <article class="safeguard-card">
+                <h4>5. Zero-Inbound-Port Cloud &rarr; PC Pull &amp; browser connector</h4>
+                <p>Your laptop never exposes SSH or DevTools ports. Chrome stays bound to <code>127.0.0.1</code>, pulls queued PC work on wake, and exposes a clean browser connector through <a href="https://mcp.mohammed-km.in" style="color:#0369a1;font-weight:600;">MCP Connector Hub</a> so any harness calls browser tools safely.</p>
+              </article>
+              <article class="safeguard-card">
+                <h4>6. Human-Only Phone Live-View Handoff</h4>
+                <p>Never automates or bypasses reCAPTCHA, hCaptcha, or Turnstile. Opens a temporary private live view so you can tap a single human check in seconds and let the agent resume.</p>
+              </article>
+              <article class="safeguard-card">
+                <h4>7. Automatic Download Staging</h4>
+                <p>Waits for <code>.crdownload</code> and <code>.part</code> files to finish, tags real downloads as <code>YYYY-MM/site-file</code> without overwriting clashes, and skips screenshots or temporary logs.</p>
+              </article>
+              <article class="safeguard-card">
+                <h4>8. Text-Only Mode &amp; Saved Site Flows</h4>
+                <p>Reads visible page text (~7k tokens) instead of 50k-token DOM snapshots, fills entire forms in one call, and caches verified per-site steps for faster reruns.</p>
+              </article>
+              <article class="safeguard-card">
+                <h4>9. Zero-Token Portal Guard &amp; 24-Hour Auto-Pause</h4>
+                <p>Checks a local domain blocklist before any HTTP fetch or browser launch, and automatically pauses retries for 24 hours after two HTTP 403 or login-wall hits on the same host.</p>
+              </article>
+              <article class="safeguard-card">
+                <h4>10. 30-Day Learned PC Host Affinity</h4>
+                <p>Records when an approved site works on Local PC Chrome and routes straight there for 30 days instead of failing on the cloud first. Access gates never teach affinity.</p>
+              </article>
+              <article class="safeguard-card">
+                <h4>11. Tab-Lease Broker &amp; One-Call Macros</h4>
+                <p>Hands each agent an isolated origin lease so parallel runs never collide on one tab, and runs <code>fillForm</code>, <code>extractStructured</code>, and <code>waitAndVerify</code> in a single call.</p>
+              </article>
+              <article class="safeguard-card">
+                <h4>12. Opt-In Encrypted Web App Storage Sync</h4>
+                <p>Carries browser storage (<code>localStorage</code>) for explicitly allowlisted HTTPS sites inside the same encrypted bundle as cookies, replacing the whole origin cleanly with the newest write.</p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="surfaces" class="section section-bordered" aria-labelledby="surfaces-heading">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <div class="section-kicker">RELATED PROJECTS</div>
+              <h2 id="surfaces-heading" class="section-title">Connected Tools</h2>
+            </div>
+            <p class="section-desc">
+              Explore these related tools with sample tasks.
+            </p>
+          </div>
+
+          <div class="surfaces-grid">
+            <article class="surface-card" style="--card-accent: #0284c7;">
+              <div>
+                <h3>MCP Connector Hub</h3>
+                <p>Connect several apps to the same set of tools.</p>
+              </div>
+              <div class="tool-actions">
+                  <a class="surface-btn" href="https://mcp.mohammed-km.in">View</a>
+                  <a class="surface-btn" href="https://github.com/mohd-km/mcp-connector-hub">GitHub</a>
+                </div>
+            </article>
+            <article class="surface-card" style="--card-accent: #4f46e5;">
+              <div>
+                <h3>Multi-Node Agent Engine</h3>
+                <p>Choose a computer to run a task and track its progress.</p>
+              </div>
+              <div class="tool-actions">
+                  <a class="surface-btn" href="https://engine.mohammed-km.in">View</a>
+                  <a class="surface-btn" href="https://github.com/mohd-km/agent-engine">GitHub</a>
+                </div>
+            </article>
+            <article class="surface-card" style="--card-accent: #0f766e;">
+              <div>
+                <h3>Agent Intent Router</h3>
+                <p>See which tools can handle a request and why.</p>
+              </div>
+              <div class="tool-actions">
+                  <a class="surface-btn" href="https://router.mohammed-km.in">View</a>
+                  <a class="surface-btn" href="https://github.com/mohd-km/agent-intent-router">GitHub</a>
+                </div>
+            </article>
+            <article class="surface-card" style="--card-accent: #d97706;">
+              <div>
+                <h3>Personal Agent Memory Hub</h3>
+                <p>Review requests, approve actions and track unfinished tasks.</p>
+              </div>
+              <div class="tool-actions">
+                  <a class="surface-btn" href="https://hub.mohammed-km.in">View</a>
+                  <a class="surface-btn" href="https://github.com/mohd-km/memory-hub">GitHub</a>
+                </div>
+            </article>
+            <article class="surface-card" style="--card-accent: #5865f2;">
+              <div>
+                <h3>Discord Agent</h3>
+                <p>Start a task in Discord and get the result in the same chat.</p>
+              </div>
+              <div class="tool-actions">
+                  <a class="surface-btn" href="https://discord.mohammed-km.in">View</a>
+                  <a class="surface-btn" href="https://github.com/mohd-km/discord-agent">GitHub</a>
+                </div>
+            </article>
+            <article class="surface-card" style="--card-accent: #1e40af;">
+              <div>
+                <h3>Digital Brain Architecture</h3>
+                <p>Explore how the apps share notes and keep track of work.</p>
+              </div>
+              <div class="tool-actions">
+                  <a class="surface-btn" href="https://brain.mohammed-km.in">View</a>
+                  <a class="surface-btn" href="https://github.com/mohd-km?tab=repositories&amp;type=public">GitHub</a>
+                </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="open-source" class="section section-bordered oss-section">
+        <div class="container">
+          <div class="oss-card">
+            <div class="oss-copy">
+              <div class="section-kicker">OPEN-SOURCE REPOSITORY</div>
+              <h2 class="section-title">Open-Source Repository</h2>
+              <p>
+                Adapted from the private multi-node browser engine I run daily across my PC and cloud server. Personal profiles and account hooks were removed so anyone can run encrypted session sync, isolated background tabs, and Browser Doctor locally.
+              </p>
+              <div class="clone-box">
+                <code>git clone https://github.com/mohd-km/agent-browser-bridge.git</code>
+              </div>
+            </div>
+            <div class="oss-action">
+              <a
+                href="https://github.com/mohd-km/agent-browser-bridge"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-primary btn-oss"
+              >
+                View Open-Source Code on GitHub
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <div class="footer-title">Agent Browser Bridge, by Mohammed KM</div>
+          <p class="footer-note">
+            Everything on this page runs locally in your browser with sample nodes and sessions. No real cookies or accounts are accessed.
+          </p>
+        </div>
+        <div class="footer-meta">
+          <a href="https://mohammed-km.in" target="_blank" rel="noopener noreferrer">mohammed-km.in</a>
+          <span class="sep" aria-hidden="true">/</span>
+          <a href="#top">Back to top</a>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="/app.js?v=20261207"></script>
+    <script defer src="/section-nav.js?v=20261205"></script>
+  </body>
+</html>
