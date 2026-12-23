@@ -9,24 +9,24 @@
     <title>Agent Browser Bridge | Mohammed KM</title>
     <meta
       name="description"
-      content="Agent Browser Bridge lets an assistant work with a website while I keep using my own tabs."
+      content="See when Agent Browser Bridge reads a public page directly, gives a form its own tab or waits for a person."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://browser.mohammed-km.in/" />
     <meta property="og:title" content="Agent Browser Bridge | Mohammed KM" />
-    <meta property="og:description" content="Agent Browser Bridge lets an assistant work with a website while I keep using my own tabs." />
+    <meta property="og:description" content="See when Agent Browser Bridge reads a public page directly, gives a form its own tab or waits for a person." />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Agent Browser Bridge | Mohammed KM" />
-    <meta name="twitter:description" content="Agent Browser Bridge lets an assistant work with a website while I keep using my own tabs." />
+    <meta name="twitter:description" content="See when Agent Browser Bridge reads a public page directly, gives a form its own tab or waits for a person." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Caudex:wght@400;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/mkm-topbar.css?v=20261205" />
-    <link rel="stylesheet" href="/mkm-typography.css" />
-    <link rel="stylesheet" href="/styles.css?v=20261205b" />
+    <link rel="stylesheet" href="/mkm-topbar.css?v=20261223-lg1" />
+    <link rel="stylesheet" href="/mkm-typography.css?v=20261223-lg1" />
+    <link rel="stylesheet" href="/styles.css?v=20261223-lg1" />
   </head>
   <body>
     <header class="mkm-topbar">
@@ -58,7 +58,8 @@
         <div class="container">
           <div class="eyebrow">Open-source demo</div>
           <h1 class="hero-title">Agent Browser Bridge</h1>
-          <p class="hero-thesis">Agent Browser Bridge lets an assistant work with a website while I keep using my own tabs. For a public article, it can often read the text directly. For a page that needs a click or a form, it opens a separate browser tab. Each task gets its own tab and closes it when the work ends. The examples show what happens when a computer goes offline, a sign-in expires or a site needs a person to continue.</p>
+          <p class="hero-thesis">I built a tool that decides how much of a browser a web task needs. For a public article it can read the page directly. If a service supplies structured data, it can use that. A form that needs clicks gets a dedicated browser tab.</p>
+          <p class="hero-thesis">Several tasks can run at once without navigating away from one another’s forms. When a particular computer is offline, work that depends on it can wait. A step that needs a person stays paused until someone completes it.</p>
           <div class="hero-actions">
             <a href="#prototype" class="btn btn-primary">Try a sample task</a>
           </div>
@@ -72,7 +73,7 @@
               <div class="section-kicker">INTERACTIVE PROTOTYPE</div>
               <h2 class="section-title">How a website request travels</h2>
             </div>
-            <p class="section-desc">The same request can take a different path depending on the page, the available computers and whether someone needs to sign in.</p>
+            <p class="section-desc">See how a request moves from a direct read to a dedicated tab when the page requires it.</p>
           </div>
 
           <div class="device-frame" aria-label="Agent Browser Bridge interactive console">
@@ -101,7 +102,7 @@
                   <span class="flow-route-badge" id="flow-route-badge">Select a scenario to trace execution</span>
                 </div>
                 <div class="flow-svg-wrap">
-                  <svg class="arch-flow-svg" viewBox="0 0 860 156" role="img" aria-label="Multi-node browser waterfall, session sync, node routing, and tab isolation flow">
+                  <svg class="arch-flow-svg" viewBox="0 0 860 156" role="img" aria-label="How the bridge chooses a reading method, computer and browser tab">
                     <defs>
                       <marker id="b-arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                         <path d="M 0 1 L 10 5 L 0 9 z" fill="#0369a1" />
@@ -116,7 +117,7 @@
 
                     <g id="b-stage-1">
                       <rect x="14" y="34" width="160" height="88" rx="12" fill="#f0f9ff" stroke="#0369a1" stroke-width="1.6" />
-                      <text x="28" y="57" font-size="10.5" font-weight="600" fill="#0369a1" letter-spacing="0.06em">1. WATERFALL GATE</text>
+                      <text x="28" y="57" font-size="10.5" font-weight="600" fill="#0369a1" letter-spacing="0.06em">1. PAGE NEEDS</text>
                       <text id="b-s1-title" x="28" y="80" font-size="13.5" font-weight="600" fill="#0f172a">Browser Needed</text>
                       <text id="b-s1-sub" x="28" y="102" font-size="11.5" fill="#475569">JS / live auth</text>
                     </g>
@@ -201,12 +202,12 @@
               <div class="section-kicker">HOW IT WORKS</div>
               <h2 class="section-title">How the bridge chooses where to work</h2>
             </div>
-            <p class="section-desc">The bridge checks what the page needs before it opens a browser. Each task keeps its own place, even when several jobs run together.</p>
+            <p class="section-desc">The bridge checks what the page needs before it opens a tab.</p>
           </div>
 
           <div class="steps-grid steps-grid-4">
             <article class="step-card step-sky">
-              <div class="step-badge">01 &middot; CHEAPEST-ROUTE WATERFALL</div>
+              <div class="step-badge">01 &middot; CHOOSE HOW TO READ THE PAGE</div>
               <h3>Reading a page</h3>
               <p>The bridge first checks whether the page already contains the answer. It can also ask the service for structured data. A browser opens when the site needs to run code or respond to a click.</p>
             </article>
@@ -216,20 +217,20 @@
               <p>Only sites approved for sharing can carry sign-in information between computers. The bridge encrypts that information and compares update times so an older copy cannot replace a newer one.</p>
             </article>
             <article class="step-card step-indigo">
-              <div class="step-badge">03 &middot; TAB ISOLATION &amp; BROWSER DOCTOR</div>
+              <div class="step-badge">03 &middot; KEEP EACH JOB IN ITS OWN TAB</div>
               <h3>Separate tabs for each task</h3>
-              <p>Two assistants can work on different pages without moving each other away from a form. Each closes its own tab when finished. A health check can release a tab left behind by an interrupted job.</p>
+              <p>Each job owns its tab and closes it when finished. If a job ends unexpectedly, a check can release the tab it left behind. Other jobs keep their place.</p>
             </article>
             <article class="step-card step-amber">
               <div class="step-badge">04 &middot; CLOUD &harr; PC IP FALLBACK</div>
               <h3>When a computer is offline</h3>
-              <p>Some sites need a familiar computer. If that computer is asleep, routine work waits until it reconnects. A request that needs a person pauses and shows which step needs attention.</p>
+              <p>Compare a sleeping laptop with a site asking for your confirmation. Reconnecting the laptop can release queued work. The confirmation still needs you. A temporary service failure delays requests to that site while other sites remain available.</p>
             </article>
           </div>
 
           <div class="story-card">
-            <p><span class="story-beat">An interrupted task</span>A computer going to sleep and a site asking for human confirmation can both stop a job. They need different responses.</p>
-            <p><span class="story-beat">How it works</span>The queue can resume ordinary work when the computer returns. A human check stays paused until someone completes it. Repeated refusals stop further attempts for a day.</p>
+            <p><span class="story-beat">An interrupted task</span>A queued task and a request for your confirmation need different responses.</p>
+            <p><span class="story-beat">How it works</span>Reconnecting the laptop can release queued work.</p>
           </div>
 
           <div class="safeguards-block">
@@ -245,7 +246,7 @@
               </article>
               <article class="safeguard-card">
                 <h4>Connection limits</h4>
-                <p>A site that is temporarily unavailable gets a break between attempts. Other sites can continue working.</p>
+                <p>A temporary service failure delays requests to that site while other sites remain available.</p>
               </article>
               <article class="safeguard-card">
                 <h4>Closing an idle browser</h4>
@@ -253,19 +254,19 @@
               </article>
               <article class="safeguard-card">
                 <h4>Work waiting for a laptop</h4>
-                <p>The laptop collects waiting jobs when it wakes. Its browser remains accessible only on that computer.</p>
+                <p>The laptop collects waiting jobs when it wakes.</p>
               </article>
               <article class="safeguard-card">
                 <h4>Human checks</h4>
-                <p>A temporary private view lets a person complete a site check. The assistant waits for the result.</p>
+                <p>The confirmation still needs you.</p>
               </article>
               <article class="safeguard-card">
                 <h4>Completed downloads</h4>
-                <p>The bridge waits for a download to finish before filing it by month and website. Existing files keep their names.</p>
+                <p>For a download, it waits until the file is complete before filing it by month and site.</p>
               </article>
               <article class="safeguard-card">
                 <h4>Remembering a familiar form</h4>
-                <p>The assistant reads visible text and can reuse a previously checked sequence of form steps.</p>
+                <p>The assistant can read the visible text at each step.</p>
               </article>
               <article class="safeguard-card">
                 <h4>Repeated refusals</h4>
@@ -277,7 +278,7 @@
               </article>
               <article class="safeguard-card">
                 <h4>Parallel tasks</h4>
-                <p>Each task works in a separate tab and can check the page again after it fills a form.</p>
+                <p>After filling a form, the job can read the page again to check the result.</p>
               </article>
               <article class="safeguard-card">
                 <h4>Approved site settings</h4>
@@ -390,7 +391,7 @@
               <div class="section-kicker">OPEN-SOURCE REPOSITORY</div>
               <h2 class="section-title">Open-Source Repository</h2>
               <p>
-                Adapted from the private multi-node browser engine I run daily across my PC and cloud server. Personal profiles and account hooks were removed so anyone can run encrypted session sync, isolated background tabs, and Browser Doctor locally.
+                Run the bridge with your own browser configuration. The repository includes dedicated tabs for jobs and checks for tabs left open after an interruption.
               </p>
               <div class="clone-box">
                 <code>git clone https://github.com/mohd-km/agent-browser-bridge.git</code>
@@ -427,7 +428,7 @@
       </div>
     </footer>
 
-    <script type="module" src="/app.js?v=20261207"></script>
-    <script defer src="/section-nav.js?v=20261205"></script>
+    <script type="module" src="/app.js?v=20261223-lg1"></script>
+    <script defer src="/section-nav.js?v=20261223-lg1"></script>
   </body>
 </html>

@@ -288,7 +288,7 @@ function evaluate() {
       });
     }
   } else if (!s.needsBrowser) {
-    logs.push('Waterfall Gate: static public page detected -> routed to fast HTTP text extractor.');
+    logs.push('Reading method: static public page detected -> routed to fast HTTP text extractor.');
     logs.push('Session Sync: skipped (no authenticated browser session needed).');
     logs.push('Completed in 42 ms with 0 browser tabs launched and 0 RAM overhead.');
     execBadgeEl.textContent = '0-Browser Fast Path';
@@ -302,9 +302,9 @@ function evaluate() {
       warn: false
     });
   } else {
-    logs.push('Waterfall Gate: JS rendering / authenticated interaction required -> browser bridge engaged.');
+    logs.push('Reading method: JS rendering / authenticated interaction required -> browser bridge engaged.');
     if (s.doctorHeal) {
-      logs.push('Browser Doctor: detected stale SingletonLock on port 9222 -> cleared lock and restarted headless Chrome in 1.1s.');
+      logs.push('Sample recovery: a browser restart made a tab available again.');
     }
     if (s.otpDemo) {
       logs.push('OTP Firewall: accepted routine login code from app.notion.so (15m host-local TTL; password injected via vault:<id>:password).');
@@ -429,7 +429,7 @@ function evaluate() {
       updateSvg({
         s1T: 'Browser Needed', s1S: s.brokerMacros ? '1-call macros' : 'JS / auth flow',
         s2T: 'AES-256-GCM', s2S: s.spaSync ? 'Cookies + SPA storage' : 'Session fresh',
-        s3T: 'Cloud Headless', s3S: s.doctorHeal ? 'Doctor auto-healed' : 'Zero laptop load',
+        s3T: 'Cloud Headless', s3S: s.doctorHeal ? 'Browser recovered' : 'Zero laptop load',
         s4T: `${tabs.length} Isolated Tab${tabs.length > 1 ? 's' : ''}`, s4S: s.brokerMacros ? 'Broker leased' : 'Auto-closed on exit',
         warn: false
       });
