@@ -1357,6 +1357,6 @@ svg {
 .surface-card p { font-size: 15px; line-height: 1.55; }
 .hero .hero-text { width: 100%; max-width: none; }
 .hero :is(.hero-thesis, .hero-subtitle, .hero-note) {
-  max-width: 880px; font-size: 17px; line-height: 1.6; text-wrap: wrap;
+  max-width: 960px; font-size: 17px; line-height: 1.6; text-wrap: wrap;
 }
 .hero .hero-note { font-size: 16px; }
