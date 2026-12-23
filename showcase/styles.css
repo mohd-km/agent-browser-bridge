@@ -91,8 +91,9 @@ svg {
 
 .hero-thesis {
   margin: 0 0 26px;
-  font-size: 16.5px;
-  line-height: 1.62;
+  font-family: var(--mkm-sans);
+  font-size: 16px;
+  line-height: 1.65;
   color: var(--ink-secondary);
   max-width: 66ch;
 }
@@ -1364,12 +1365,12 @@ svg {
 
 /* Keep both destinations together at the foot of each card. */
 .surface-card { display: flex; flex-direction: column; min-width: 0; }
-.surface-card p { font-size: 15px; line-height: 1.55; }
+.surface-card p { font-size: 15px; line-height: 1.6; }
 .hero .hero-text { width: 100%; max-width: none; }
-.hero :is(.hero-thesis, .hero-subtitle, .hero-note) {
-  max-width: 960px; font-size: 17px; line-height: 1.6; text-wrap: wrap;
+.hero .hero-thesis {
+  max-width: 960px;
+  text-wrap: wrap;
 }
-.hero .hero-note { font-size: 16px; }
 
 /* Connected Tools */
 .surface-card:has(> .surface-card-actions) {
