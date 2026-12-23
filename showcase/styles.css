@@ -1345,18 +1345,55 @@ svg {
 
 /* Keep both destinations together at the foot of each card. */
 .surface-card { display: flex; flex-direction: column; min-width: 0; }
-.surface-card > .tool-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
-.surface-card .tool-actions a {
-  display: inline-flex; align-items: center; justify-content: center;
-  padding: 8px 14px; border-radius: 8px; min-height: 38px;
-  font: 600 14px/1.4 Inter, sans-serif; text-decoration: none;
-  background: #0f665c; color: white; border: 1px solid #0f665c;
-}
-.surface-card .tool-actions a + a { background: white; color: #164e48; border-color: #b6ccc9; }
-.surface-card .tool-actions a:hover { text-decoration: underline; }
 .surface-card p { font-size: 15px; line-height: 1.55; }
 .hero .hero-text { width: 100%; max-width: none; }
 .hero :is(.hero-thesis, .hero-subtitle, .hero-note) {
   max-width: 960px; font-size: 17px; line-height: 1.6; text-wrap: wrap;
 }
 .hero .hero-note { font-size: 16px; }
+
+/* Connected Tools */
+.surface-card:has(> .surface-card-actions) {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.surface-card > .surface-card-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 14px;
+}
+.surface-card-actions > a.mkm-view,
+.surface-card-actions > a.mkm-gh-link {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 8px;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 13.5px;
+  line-height: 1.2;
+  text-decoration: none;
+  border: none;
+}
+.surface-card-actions > a.mkm-view {
+  justify-content: center;
+  padding: 8px 16px;
+  background: var(--card-accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+.surface-card-actions > a.mkm-gh-link {
+  gap: 6px;
+  padding: 7px 10px;
+  background: transparent;
+  color: #333330;
+  font-weight: 500;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.surface-card-actions > a.mkm-gh-link:hover,
+.surface-card-actions > a.mkm-gh-link:focus-visible {
+  color: #111111;
+  background: #f4f4f2;
+}
