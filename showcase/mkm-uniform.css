@@ -1,7 +1,7 @@
-/* MKM Portfolio Canonical Structural Uniformity Layer (24 Dec 2026)
+/* MKM Portfolio Canonical Structural Uniformity Layer (25 Dec 2026)
  * Loaded last on every tool showcase & interactive lab so topbar, brand mark,
- * Projects pill, segmented pill secnav, Connected Tools grid/cards, section headers,
- * container max-width, and footer stay pixel-identical across *.mohammed-km.in.
+ * Projects pill, liquid-glass draggable secnav slider, Connected Tools grid/cards,
+ * section headers, container max-width, and footer stay pixel-identical across *.mohammed-km.in.
  */
 
 /* 1. Canonical Topbar (matches browser.mohammed-km.in reference) */
@@ -126,7 +126,7 @@
   outline: none !important;
 }
 
-/* 2. Canonical Segmented Pill Section Nav */
+/* 2. Canonical Liquid-Glass 2D Draggable Section Nav Slider */
 .mkm-secnav {
   border-top: 1px solid #e5e5e3 !important;
   background: rgba(255, 255, 255, 0.96) !important;
@@ -157,27 +157,92 @@
   align-items: center !important;
   gap: 4px !important;
   padding: 4px !important;
-  border-radius: 11px !important;
-  background: #f4f4f2 !important;
-  border: 1px solid #e5e5e3 !important;
+  border-radius: 12px !important;
+  background: rgba(17, 17, 17, 0.068) !important;
+  border: 1px solid rgba(17, 17, 17, 0.09) !important;
+  box-shadow: inset 0 1.5px 3px rgba(17, 17, 17, 0.08) !important;
+  touch-action: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
   flex-shrink: 0 !important;
 }
 
 .mkm-secnav-slider {
+  box-sizing: border-box !important;
   position: absolute !important;
-  top: 4px !important;
-  left: 4px !important;
-  height: calc(100% - 8px) !important;
-  border-radius: 8px !important;
-  background: #ffffff !important;
-  border: 1px solid #d4d4d0 !important;
-  box-shadow: 0 1px 3px rgba(17, 17, 17, 0.08) !important;
+  top: 0 !important;
+  left: 0 !important;
+  display: block !important;
+  overflow: hidden !important;
+  border-radius: 9px !important;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.38) 55%,
+    rgba(240, 245, 255, 0.52) 100%
+  ) !important;
+  backdrop-filter: blur(18px) saturate(210%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(210%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.92) !important;
+  box-shadow:
+    0 4px 14px rgba(17, 17, 17, 0.11),
+    0 1px 3px rgba(17, 17, 17, 0.07),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -1px 2px rgba(17, 17, 17, 0.06) !important;
+  transform: translate3d(var(--slider-x, 0px), var(--slider-y, 0px), 0) !important;
   pointer-events: none !important;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    background 180ms ease,
+    opacity 160ms ease !important;
+  opacity: 0;
   z-index: 0 !important;
+}
+
+.mkm-secnav-track.has-slider .mkm-secnav-slider {
+  opacity: 1 !important;
+}
+
+.mkm-secnav-slider::before {
+  content: '' !important;
+  position: absolute !important;
+  inset: 0 !important;
+  border-radius: inherit !important;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.76) 0%,
+    rgba(255, 255, 255, 0.14) 42%,
+    transparent 65%
+  ) !important;
+  pointer-events: none !important;
+}
+
+.mkm-secnav-track.is-dragging .mkm-secnav-slider {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.50) 0%,
+    rgba(255, 255, 255, 0.24) 60%,
+    rgba(235, 244, 255, 0.42) 100%
+  ) !important;
+  box-shadow:
+    0 10px 24px rgba(17, 17, 17, 0.17),
+    0 2px 6px rgba(17, 17, 17, 0.09),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 1),
+    inset 0 -1px 2px rgba(17, 17, 17, 0.08) !important;
+  transform: translate3d(var(--slider-x, 0px), var(--slider-y, 0px), 0) scale(1.06, 1.03) !important;
+}
+
+.mkm-secnav-track [role="tablist"] {
+  display: contents !important;
 }
 
 .mkm-secnav-link {
   box-sizing: border-box !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
   position: relative !important;
   z-index: 1 !important;
   display: inline-flex !important;
@@ -185,10 +250,12 @@
   justify-content: center !important;
   height: 36px !important;
   min-height: 36px !important;
-  padding: 0 16px !important;
-  border-radius: 8px !important;
+  margin: 0 !important;
+  padding: 0 15px !important;
+  border-radius: 9px !important;
   border: 1px solid transparent !important;
   background: transparent !important;
+  box-shadow: none !important;
   color: #4a4a48 !important;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
   font-size: 13.5px !important;
@@ -199,23 +266,49 @@
   white-space: nowrap !important;
   flex-shrink: 0 !important;
   cursor: pointer !important;
+  transition: color 160ms ease !important;
 }
 
 .mkm-secnav-link:hover,
 .mkm-secnav-link:focus-visible {
   color: #111111 !important;
   text-decoration: none !important;
+  outline: none !important;
 }
 
-.mkm-secnav-link.is-active {
+.mkm-secnav-link.is-active,
+.mkm-secnav-link[aria-current="location"],
+.mkm-secnav-link[aria-current="page"],
+.mkm-secnav-link[aria-selected="true"] {
   color: #111111 !important;
   font-weight: 600 !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
 }
 
-.mkm-secnav-track:not(.has-slider) .mkm-secnav-link.is-active {
-  background: #ffffff !important;
-  border-color: #d4d4d0 !important;
-  box-shadow: 0 1px 3px rgba(17, 17, 17, 0.08) !important;
+.mkm-secnav-track:not(.has-slider) .mkm-secnav-link.is-active,
+.mkm-secnav-track:not(.has-slider) .mkm-secnav-link[aria-current="location"],
+.mkm-secnav-track:not(.has-slider) .mkm-secnav-link[aria-current="page"],
+.mkm-secnav-track:not(.has-slider) .mkm-secnav-link[aria-selected="true"] {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.42) 100%) !important;
+  border-color: rgba(255, 255, 255, 0.92) !important;
+  box-shadow: 0 3px 10px rgba(17, 17, 17, 0.10), inset 0 1px 1px rgba(255, 255, 255, 0.95) !important;
+}
+
+/* Adopted lab tabnav wrapper reset */
+.mkm-adopted-nav-row {
+  position: sticky !important;
+  top: 57px !important;
+  z-index: 45 !important;
+  max-width: none !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-bottom: 1px solid #e5e5e3 !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
 }
 
 @media (max-width: 640px) {
@@ -236,20 +329,30 @@
   }
   .mkm-secnav-inner {
     padding: 6px 12px !important;
-    overflow-x: auto !important;
+    overflow-x: visible !important;
   }
   .mkm-secnav-track {
-    display: inline-flex !important;
-    flex-wrap: nowrap !important;
-    width: max-content !important;
-    flex-shrink: 0 !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    width: 100% !important;
+    flex-shrink: 1 !important;
+    gap: 4px !important;
+    padding: 4px !important;
+  }
+  .mkm-secnav-slider {
+    display: block !important;
   }
   .mkm-secnav-link {
-    height: 30px !important;
-    min-height: 30px !important;
-    padding: 0 11px !important;
+    height: auto !important;
+    min-height: 28px !important;
+    padding: 4px 10px !important;
     font-size: 12px !important;
-    flex: none !important;
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+  .mkm-adopted-nav-row {
+    top: 49px !important;
   }
 }
 
