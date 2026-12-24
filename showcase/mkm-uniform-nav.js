@@ -43,6 +43,10 @@
       '.module-tabs',
       'nav.section-nav',
       '.section-nav',
+      'nav.tabs',
+      'nav.nav-tabs',
+      'nav.view-nav',
+      'nav.sh-tracks',
       'header.mkm-topbar nav'
     ];
     for (const sel of candidates) {
