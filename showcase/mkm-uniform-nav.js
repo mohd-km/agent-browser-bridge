@@ -76,7 +76,8 @@
 
     let slider = track.querySelector(':scope > .mkm-secnav-slider');
     // Page ships its own slider + native drag handlers (section-nav.js / mkm-secnav.js): do not double-bind.
-    if (slider) { track.dataset.mkmLiquidMounted = 'native'; return; }
+    const nativeBound = slider && (track.classList.contains('has-slider') || slider.style.getPropertyValue('--slider-x'));
+    if (nativeBound) { track.dataset.mkmLiquidMounted = 'native'; return; }
     if (!slider) {
       slider = document.createElement('span');
       slider.className = 'mkm-secnav-slider';
@@ -236,6 +237,11 @@
   }
 
   function boot() {
+    // Let page-native section-nav scripts initialise first so we never double-bind drag handlers.
+    if (document.readyState !== 'complete') {
+      window.addEventListener('load', () => setTimeout(boot, 200), { once: true });
+      return;
+    }
     if (tryMount()) return;
     const bodyObserver = new MutationObserver(() => {
       if (tryMount()) bodyObserver.disconnect();
