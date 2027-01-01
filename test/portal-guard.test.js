@@ -27,12 +27,12 @@ test('blocklist stops exact, subdomain, and prefix matches with zero HTTP or bro
     ]
   });
 
-  const exact = guard.check('https://gated.example/jobs');
+  const exact = guard.check('https://gated.example/reports');
   assert.equal(exact.allowed, false);
   assert.equal(exact.reason, 'portal-blocklist');
   assert.equal(exact.domain, 'gated.example');
 
-  const sub = guard.check('https://careers.gated.example/openings');
+  const sub = guard.check('https://portal.gated.example/archive');
   assert.equal(sub.allowed, false);
   assert.equal(sub.reason, 'portal-blocklist');
 
@@ -43,7 +43,7 @@ test('blocklist stops exact, subdomain, and prefix matches with zero HTTP or bro
   const allowed = guard.check('https://open.example/schedule');
   assert.equal(allowed.allowed, true);
 
-  const result = await waterfall({ url: 'https://gated.example/jobs', requirement: 'render' }, {
+  const result = await waterfall({ url: 'https://gated.example/reports', requirement: 'render' }, {
     portalGuard: guard,
     http: async () => assert.fail('HTTP must not run for blocklisted host'),
     connector: async () => assert.fail('Connector must not run for blocklisted host'),

@@ -8,7 +8,7 @@ The core uses Node.js built-ins. The offline demo needs no browser, accounts, or
 
 [Browser Bridge demo](https://browser.mohammed-km.in)
 
-## Try it
+## Quickstart
 
 Use Node.js 22.18 or newer.
 
@@ -22,6 +22,73 @@ node src/cli.js route https://example.com/
 ```
 
 The wizard writes a local `.env`. You can also copy `.env.example` and edit it. Run the CLI from your checkout so it finds `.env` and keeps state under `data/`.
+
+## Execution ladder
+
+Every request climbs the same four steps, in order, and stops at the first one that works. You supply each step as a small adapter.
+
+1. Official API or CLI, when one exists.
+2. A silent background browser on your cloud node.
+3. If the cloud browser meets a CAPTCHA or anti-bot wall, a handoff to your PC on its home IP. The bridge reserves a PC slot first, syncs cookies to it, then launches, and always releases the slot.
+4. A human, only at a true hard gate: CAPTCHA that the PC could not clear, SMS or hardware one-time codes, payment, or an irreversible delete.
+
+```js
+import { createExecutionLadder } from './src/index.js';
+
+const ladder = createExecutionLadder({
+  api: async task => yourApiClient(task),
+  cloudBrowser: async task => yourCloudBrowser(task),
+  reserveSlot: async task => yourPcSlots.reserve(task),
+  syncCookies: async ({ url, domains, slot }) => yourCookieSync(url, domains, slot),
+  pcBrowser: async (task, { slot }) => yourPcBrowser(task, slot),
+  releaseSlot: async slot => yourPcSlots.release(slot)
+});
+
+const result = await ladder.run({ url: 'https://workshop.example/report', domains: ['workshop.example'] });
+// result.stage is 'api', 'cloud-browser', 'pc-handoff' or 'human'. result.trail lists every step tried.
+```
+
+Tasks marked `irreversible: true`, or a gate of `two-factor` or `payment`, go straight to a human. Automation never tries to pass them.
+
+## Isolated browser profiles
+
+Keep personal and work browsing apart. Each profile gets its own user data directory and DevTools port, and each domain belongs to one profile. Vault credentials are resolved through your own adapter, so any password manager works.
+
+```js
+import { createProfileRouter } from './src/index.js';
+
+const router = createProfileRouter({
+  profiles: {
+    personal: { domains: ['family.example'], userDataDir: 'data/profiles/personal', cdpPort: 9301 },
+    work: { domains: ['workshop.example'], userDataDir: 'data/profiles/work', cdpPort: 9302, vaultItems: ['workshop'] }
+  },
+  defaultProfile: 'personal',
+  vault: { resolve: async ({ profile, item, field, origin }) => yourVault.get(profile, item, field, origin) }
+});
+
+router.select({ url: 'https://app.workshop.example/' }); // the work profile
+await router.inject(page, { url: 'https://workshop.example/login', reference: 'vault:workshop:password' });
+```
+
+The router refuses two profiles that share a directory, a port or a domain. A profile with `vaultItems` can only use those items.
+
+## Configuration
+
+Copy `.env.example` to `.env`. Every setting is optional, and the offline demo needs none.
+
+| Setting | Purpose |
+| --- | --- |
+| `BRIDGE_NODE` | `cloud` or `pc`. Decides which browser this machine launches. |
+| `BRIDGE_CLOUD_CDP`, `BRIDGE_PC_CDP` | Loopback DevTools endpoints for each node. |
+| `BRIDGE_PC_ORIGINS` | Exact origins approved for the PC route. |
+| `BRIDGE_QUEUE_DIRECTORY` | Private shared directory for PC pull mode. |
+| `BRIDGE_SYNC_DOMAINS`, `BRIDGE_SYNC_KEY` | Domains and 32-byte base64 key for encrypted cookie records. |
+| `BRIDGE_RELAY_PORT`, `BRIDGE_RELAY_DOMAINS`, `BRIDGE_PROTECTED_DOMAINS` | Optional loopback relay and the hosts that use it. |
+| `BRIDGE_PROFILES_FILE`, `BRIDGE_DEFAULT_PROFILE`, `BRIDGE_PROFILES_ROOT` | Isolated profile definitions, default profile and folder root. |
+| `BRIDGE_PORTAL_GUARD_FILE` | JSON blocklist for zero-token pre-flight checks. |
+| `SUPERVISED_CDP`, `BROWSER_MCP_ORIGINS` | Supervised Chrome window and MCP adapter origins. |
+
+Run `npm test` after any change. It covers the ladder, the profile router and every safeguard.
 
 ## How routing works
 
@@ -127,7 +194,7 @@ The optional adapter is an owner-installed, trusted JavaScript module with a def
 Before opening a connection or launching Chrome, `route` runs a zero-token pre-flight check through `createPortalGuard`. It checks the target host against a local JSON blocklist (`data/portal-guard.json` by default, or `BRIDGE_PORTAL_GUARD_FILE`) and against a rolling 24-hour strike history saved under `data/routing/portal-guard-state.json`.
 
 ```sh
-node src/cli.js guard check https://gated.example/jobs
+node src/cli.js guard check https://gated.example/reports
 ```
 
 If a host matches a blocklist entry, the bridge returns `action-required` with reason `portal-blocklist` and makes no HTTP or browser call. If an unblocked host returns HTTP 403, a login wall, an access denial, or a CAPTCHA twice within 24 hours, the two-strike circuit breaker trips automatically and pauses automated reads for that host for 24 hours (`reason: circuit-breaker`). Once the oldest strike in the window ages past 24 hours, normal routing resumes.

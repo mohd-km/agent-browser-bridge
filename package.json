@@ -1,10 +1,11 @@
 {
   "name": "agent-browser-bridge",
   "version": "1.0.0",
-  "description": "Route authorized web reads through HTTP, connectors, or dedicated browsers.",
+  "description": "Route authorized web work through an API first, then a background cloud browser, then a home-IP handoff, and ask a human only at true hard gates.",
   "type": "module",
   "license": "MIT",
   "engines": { "node": ">=22.18.0" },
+  "main": "./src/index.js",
   "bin": { "agent-browser-bridge": "./src/cli.js" },
   "scripts": {
     "start": "node src/cli.js",
