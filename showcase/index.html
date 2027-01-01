@@ -7,15 +7,15 @@
     <title>Agent Browser Bridge | Mohammed KM</title>
     <meta
       name="description"
-      content="See when Agent Browser Bridge reads a public page directly, gives a form its own tab or waits for a person."
+      content="See how Agent Browser Bridge tries an API first, then a cloud browser, then a home-IP handoff, and asks a person only at a true hard gate."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://browser.mohammed-km.in/" />
     <meta property="og:title" content="Agent Browser Bridge | Mohammed KM" />
-    <meta property="og:description" content="See when Agent Browser Bridge reads a public page directly, gives a form its own tab or waits for a person." />
+    <meta property="og:description" content="See how Agent Browser Bridge tries an API first, then a cloud browser, then a home-IP handoff, and asks a person only at a true hard gate." />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Agent Browser Bridge | Mohammed KM" />
-    <meta name="twitter:description" content="See when Agent Browser Bridge reads a public page directly, gives a form its own tab or waits for a person." />
+    <meta name="twitter:description" content="See how Agent Browser Bridge tries an API first, then a cloud browser, then a home-IP handoff, and asks a person only at a true hard gate." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -58,7 +58,7 @@
         <div class="container">
           <div class="eyebrow">Open-source demo</div>
           <h1 class="hero-title">Agent Browser Bridge</h1>
-          <p class="hero-thesis">The Agent Browser Bridge chooses how to handle tasks on the web. It can read a public page, use structured data from a service or open a dedicated browser tab for a form. Each task can keep its own tab while other work runs, and a task pauses when it needs a person to act or a particular computer to come back online.</p>
+          <p class="hero-thesis">The Agent Browser Bridge climbs a fixed ladder for every web task. It tries an official API or CLI first, then a silent background browser in the cloud. If a CAPTCHA or anti-bot wall appears, it hands the task to your PC on its home IP, with a reserved slot and cookies synced before launch. A person is asked only at a true hard gate: a CAPTCHA the PC could not clear, a one-time code, a payment or an irreversible delete. Personal and work browsing run in isolated profiles with vault credentials injected at fill time.</p>
           <div class="hero-actions">
             <a href="#prototype" class="btn btn-primary">Try a sample task</a>
           </div>
@@ -216,9 +216,9 @@
               <p>Only sites approved for sharing can carry sign-in information between computers. The bridge encrypts that information and compares update times so an older copy cannot replace a newer one.</p>
             </article>
             <article class="step-card step-indigo">
-              <div class="step-badge">03 &middot; KEEP EACH JOB IN ITS OWN TAB</div>
+              <div class="step-badge">03 &middot; KEEP EACH TASK IN ITS OWN TAB</div>
               <h3>Separate tabs for each task</h3>
-              <p>Each job owns its tab and closes it when finished. If a job ends unexpectedly, a check can release the tab it left behind. Other jobs keep their place.</p>
+              <p>Each task owns its tab and closes it when finished. If a task ends unexpectedly, a check can release the tab it left behind. Other tasks keep their place.</p>
             </article>
             <article class="step-card step-amber">
               <div class="step-badge">04 &middot; CLOUD &harr; PC IP FALLBACK</div>
@@ -253,7 +253,7 @@
               </article>
               <article class="safeguard-card">
                 <h4>Work waiting for a laptop</h4>
-                <p>The laptop collects waiting jobs when it wakes.</p>
+                <p>The laptop collects waiting tasks when it wakes.</p>
               </article>
               <article class="safeguard-card">
                 <h4>Human checks</h4>
@@ -277,7 +277,7 @@
               </article>
               <article class="safeguard-card">
                 <h4>Parallel tasks</h4>
-                <p>After filling a form, the job can read the page again to check the result.</p>
+                <p>After filling a form, the task can read the page again to check the result.</p>
               </article>
               <article class="safeguard-card">
                 <h4>Approved site settings</h4>
@@ -390,7 +390,7 @@
               <div class="section-kicker">OPEN-SOURCE REPOSITORY</div>
               <h2 class="section-title">Open-Source Repository</h2>
               <p>
-                Run the bridge with your own browser configuration. The repository includes dedicated tabs for jobs and checks for tabs left open after an interruption.
+                Run the bridge with your own browser configuration. The repository includes the execution ladder, isolated browser profiles with pluggable vault credentials, dedicated tabs for each task and checks for tabs left open after an interruption. Start with the Quickstart and Configuration sections of the README.
               </p>
               <div class="clone-box">
                 <code>git clone https://github.com/mohd-km/agent-browser-bridge.git</code>

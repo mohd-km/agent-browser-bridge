@@ -323,9 +323,9 @@ function evaluate() {
     }
     if (s.offlineSplit) {
       warn = true;
-      logs.push('Offline PC Split: Local PC is asleep — classifying two pending browser tasks before acting.');
-      logs.push('Task A (invoices.workshop.example — residential invoice download): queued in offline PC pull queue; auto-runs when PC wakes with zero human prompt.');
-      logs.push('Task B (checkout.workshop.example — Turnstile CAPTCHA + bank payment OTP): escalated immediately to Memory Hub & Discord #alerts as a human-only checkpoint (never silently queued or bypassed).');
+      logs.push('Offline PC Split: Local PC is asleep: classifying two pending browser tasks before acting.');
+      logs.push('Task A (invoices.workshop.example: residential invoice download): queued in offline PC pull queue; auto-runs when PC wakes with zero human prompt.');
+      logs.push('Task B (checkout.workshop.example: Turnstile CAPTCHA + bank payment OTP): escalated immediately to Memory Hub & Discord #alerts as a human-only checkpoint (never silently queued or bypassed).');
       execBadgeEl.textContent = '1 Queued · 1 Human Gate';
       execBadgeEl.className = 'result-badge is-warn';
       flowRouteBadgeEl.textContent = 'Offline PC -> Queued PC work vs Human-only checkpoint';

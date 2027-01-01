@@ -181,7 +181,7 @@ try {
     blockedDomains: [{ domain: 'gated.example', reason: 'login-gated portal' }],
     now: () => clock
   });
-  const blocklisted = await waterfall({ url: 'https://gated.example/jobs' }, {
+  const blocklisted = await waterfall({ url: 'https://gated.example/reports' }, {
     portalGuard: guard,
     http: async () => assert.fail('blocklisted URL must not call HTTP'),
     browser: async () => assert.fail('blocklisted URL must not launch a browser')
